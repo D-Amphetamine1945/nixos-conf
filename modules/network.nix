@@ -64,22 +64,43 @@ in
     gui.enable = true; # Desktop-App (`mullvad-vpn`)
   };
 
+  # Kontonummer: secrets/secrets.yaml → mullvad/account
+  sops.secrets."mullvad/account" = { };
+
   # Automatisch verbinden: Der Tunnel steht schon beim Booten, noch vor dem Login.
   # Der Schalter liegt in Mullvads eigenen Einstellungen; dieser Dienst schaltet ihn
   # bei jedem Start ein, damit er nicht versehentlich aus bleibt.
-  # Wirkt erst, wenn die Kontonummer eingetragen ist (README → Einmalig von Hand).
+  # Ist Mullvad nicht angemeldet, meldet er sich vorher mit der Kontonummer aus sops an.
   systemd.services.mullvad-autoconnect = {
-    description = "Mullvad: automatisch verbinden";
+    description = "Mullvad: anmelden und automatisch verbinden";
     wantedBy = [ "multi-user.target" ];
     after = [ "mullvad-daemon.service" ];
     requires = [ "mullvad-daemon.service" ];
     path = [ config.services.mullvad-vpn.package ];
     serviceConfig.Type = "oneshot";
     script = ''
+      # Nur anmelden, wenn Mullvad abgemeldet ist: Jedes Login registriert ein neues Gerät
+      # (höchstens 5 pro Konto). Ein auf der Website entferntes Gerät ("revoked") meldet
+      # sich bewusst NICHT von selbst wieder an.
+      # Nummer über stdin statt als Argument (sonst in `ps` sichtbar), Ausgaben verwerfen
+      # (sonst steht sie im Journal).
+      login_if_needed() {
+        mullvad account get 2>/dev/null | grep -q "Not logged in on any account" || return 0
+        for _ in $(seq 10); do # beim Booten ist das Netz evtl. noch nicht da
+          if mullvad account login < ${config.sops.secrets."mullvad/account".path} >/dev/null 2>&1; then
+            echo "Mullvad: angemeldet"
+            return 0
+          fi
+          sleep 3
+        done
+        echo "Mullvad: Anmeldung fehlgeschlagen – Kontonummer in secrets.yaml prüfen (mullvad/account)" >&2
+      }
+
       # Der Daemon nimmt erst ein paar Sekunden nach dem Start Befehle an
       for _ in $(seq 30); do
         if mullvad auto-connect set on; then
-          mullvad connect || true # schlägt ohne Kontonummer fehl – egal
+          login_if_needed
+          mullvad connect || true # schlägt ohne gültige Anmeldung fehl – egal
           exit 0
         fi
         sleep 1
@@ -89,22 +110,40 @@ in
     '';
   };
 
-  # ── WireGuard ───────────────────────────────────────────────────────
-  # Schnellster Weg für eigene Tunnel:  nmcli connection import type wireguard file wg0.conf
-  # Deklarativ (privater Schlüssel per sops, siehe secrets/README.md):
+  # ── WireGuard: company_vpn ──────────────────────────────────────────
+  # Nur 10.8.0.0/24 und 10.11.0.0/24 laufen durch den Tunnel, alles andere wie gehabt.
+  # Gegenstelle (Public Key, Endpoint) und Schlüssel stehen nur verschlüsselt in
+  # secrets/secrets.yaml → company_vpn/… Die .conf entsteht erst beim Aktivieren aus der
+  # Vorlage unten, in /run/secrets/rendered/ (nur root) – nie im Nix-Store oder im Repo.
+  #   sudo systemctl start wg-quick-company_vpn     verbinden   (stop = trennen)
+  #   sudo wg show                                  Status, letzter Handshake
+  # Secrets geändert? Nach dem rebuild: sudo systemctl restart wg-quick-company_vpn
   #
-  # sops.secrets."wireguard/wg0" = { };
-  # networking.wg-quick.interfaces.wg0 = {
-  #   address = [ "10.0.0.2/24" "fd00::2/64" ];
-  #   privateKeyFile = config.sops.secrets."wireguard/wg0".path;
-  #   autostart = false;                       # starten: systemctl start wg-quick-wg0
-  #   peers = [{
-  #     publicKey = "SERVER_PUBLIC_KEY";
-  #     endpoint = "vpn.example.com:51820";
-  #     allowedIPs = [ "10.0.0.0/24" "fd00::/64" ];
-  #     persistentKeepalive = 25;
-  #   }];
-  # };
+  # Bewusst ohne `DNS =` aus der Original-.conf: 1.1.1.1 ist systemweit schon eingestellt
+  # (oben, verschlüsselt). wg-quick würde zusätzlich DNS-Server eintragen, neben Mullvads.
+  sops.secrets = {
+    "company_vpn/privateKey" = { };
+    "company_vpn/presharedKey" = { };
+    "company_vpn/publicKey" = { };
+    "company_vpn/endpoint" = { };
+  };
+  sops.templates."company_vpn.conf".content = ''
+    [Interface]
+    PrivateKey = ${config.sops.placeholder."company_vpn/privateKey"}
+    Address = 10.8.0.6/32, fdcc:ad94:bacf:61a4::cafe:6/128
+    MTU = 1420
+
+    [Peer]
+    PublicKey = ${config.sops.placeholder."company_vpn/publicKey"}
+    PresharedKey = ${config.sops.placeholder."company_vpn/presharedKey"}
+    AllowedIPs = 10.11.0.0/24, 10.8.0.0/24
+    Endpoint = ${config.sops.placeholder."company_vpn/endpoint"}
+  '';
+
+  networking.wg-quick.interfaces.company_vpn = {
+    autostart = false; # true = beim Booten automatisch verbinden
+    configFile = config.sops.templates."company_vpn.conf".path;
+  };
 
   # ── Netzwerk-Tools ──────────────────────────────────────────────────
   programs.mtr.enable = true; # mtr (traceroute + ping)

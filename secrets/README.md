@@ -4,21 +4,25 @@ Passwörter, Schlüssel und Tokens liegen **verschlüsselt** in `secrets/secrets
 dürfen so ins Repo. Beim Booten entschlüsselt NixOS sie nach `/run/secrets/…`. Sie landen
 nie im Nix-Store.
 
-**Prinzip:** drei age-Schlüssel mit je einer Aufgabe. Kein privater Schlüssel liegt im
-Klartext in deinem Home-Verzeichnis.
+**Prinzip:** age-Schlüssel mit je einer Aufgabe. Unter NixOS liegt kein privater Schlüssel
+im Klartext in deinem Home-Verzeichnis. Ausnahme ist der `dev`-Schlüssel auf dem Windows-PC.
 
 | Schlüssel | Aufgabe | Privater Teil liegt … |
 |---|---|---|
 | `recovery` | Notfall, z. B. wenn der YubiKey verloren geht | **nur** in KeePassXC, nie als Datei |
+| `dev` | Secrets am Windows-PC bearbeiten, ohne YubiKey | **im Klartext** in `%APPDATA%\sops\age\keys.txt` |
 | `yubikey` | Secrets bearbeiten (`secrets`) | auf dem YubiKey (verlangt Berührung) |
 | `nixbox` | beim Booten entschlüsseln | in `/var/lib/sops-nix/key.txt`, nur root kann ihn lesen |
 
 > Das Repo ist öffentlich. Wer einen der privaten Schlüssel bekommt, kann alle Secrets lesen,
-> auch alte Versionen aus der Git-Historie. Ein Prozess mit deinen Benutzerrechten (z. B. ein
-> bösartiges npm-Paket) kommt an keinen der drei heran.
+> auch alte Versionen aus der Git-Historie. Unter NixOS kommt ein Prozess mit deinen
+> Benutzerrechten (z. B. ein bösartiges npm-Paket) an keinen davon heran. **Auf dem Windows-PC
+> schon:** Jedes Programm, das dort unter deinem Konto läuft, kann den `dev`-Schlüssel lesen.
 
-Die öffentlichen Teile (`age1…`) kommen in `.sops.yaml`. **Alle drei** eintragen, bevor du
-`secrets.yaml` anlegst.
+Die öffentlichen Teile (`age1…`) kommen in `.sops.yaml`. Fehlende Schlüssel lassen sich später
+ergänzen: in `creation_rules` einkommentieren, dann `sops updatekeys secrets/secrets.yaml`.
+**Vor dem nächsten `nixos-rebuild`** muss aber `nixbox` dabei sein, sonst kann NixOS die
+Secrets beim Booten nicht entschlüsseln.
 
 ## 1. Recovery-Schlüssel (einmalig)
 
@@ -33,6 +37,24 @@ NixOS ausführen (`age` ist installiert).
   KeePassXC speichern.
 - Den Wert `age1…` in `.sops.yaml` bei `&recovery` eintragen.
 - Terminal schließen.
+
+`age-keygen` (ab age 1.4) erzeugt standardmäßig einen Post-Quanten-Schlüssel (`age1pq1…`,
+rund 2000 Zeichen lang). sops kann damit umgehen.
+
+## 1b. DEV-Schlüssel (Windows-PC, schon eingerichtet)
+
+Damit lassen sich Secrets am Windows-PC anlegen, bevor YubiKey und `nixbox` eingerichtet sind.
+Angelegt mit:
+
+```sh
+age-keygen -o "$APPDATA/sops/age/keys.txt"      # Git Bash; gibt "Public key: age1pq1…" aus
+```
+
+sops findet die Datei dort automatisch. Der öffentliche Teil steht in `.sops.yaml` bei `&dev`.
+
+**Wieder abschaffen**, z. B. wenn der YubiKey läuft oder der PC weggegeben wird: `- *dev` in
+`.sops.yaml` löschen, `sops updatekeys secrets/secrets.yaml` ausführen, dann `keys.txt`
+löschen. Wurde der PC kompromittiert, siehe [Notfall](#notfall).
 
 ## 2. YubiKey-Schlüssel (einmalig pro YubiKey)
 
@@ -77,8 +99,11 @@ Es öffnet sich ein Editor mit Klartext. Beim Speichern verschlüsselt sops auto
 ```yaml
 restic:
   password: <langes zufälliges Passwort>   # für das Backup, siehe README → Backup
-wireguard:
-  wg0: <privater WireGuard-Schlüssel>
+company_vpn:                               # WireGuard-Tunnel aus modules/network.nix
+  privateKey: <PrivateKey aus [Interface]>
+  presharedKey: <PresharedKey aus [Peer]>
+  publicKey: <PublicKey aus [Peer]>
+  endpoint: <Endpoint aus [Peer], host:port>
 user:
   password: $y$j9T$…                       # Hash von: mkpasswd -m yescrypt
 ```
@@ -99,6 +124,11 @@ sops.secrets."api/foo" = { owner = username; };          # für deinen Benutzer 
 ```nix
 networking.wg-quick.interfaces.wg0.privateKeyFile = config.sops.secrets."wireguard/wg0".path;
 ```
+
+**Als Teil einer Config-Datei:** Sollen auch Werte geheim bleiben, für die es keine
+`…File`-Option gibt (z. B. Endpoint eines VPNs), eine sops-Vorlage nehmen
+(`sops.templates`, Platzhalter `config.sops.placeholder."<name>"`). Beispiel: `company_vpn`
+in `modules/network.nix`.
 
 **Tokens für die Shell:** nicht global in der zsh exportieren. Sonst sieht jeder Prozess aus
 dem Terminal den Token, auch Install-Skripte von npm- oder pip-Paketen.

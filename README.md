@@ -138,9 +138,10 @@ Diese Einstellungen lassen sich nicht deklarativ setzen:
   - Einstellungen → Datenschutz → **„Do Not Track“** an
   - Optional: Darstellung → Design **GTK**, damit Brave die Gogh-Farben übernimmt
 - **KeePassXC** → Einstellungen → Allgemein → Benutzeroberfläche → Design **„Klassisch“** (dann gelten die Gogh-Farben aus Qt)
-- **Mullvad VPN** → Kontonummer eintragen (App über das VPN-Symbol in der Waybar). „Automatisch
-  verbinden“ ist schon an, der Tunnel steht ab dem nächsten Start vor dem Login. Optional
-  „Lockdown-Modus“: ohne VPN gar kein Internet.
+- **Mullvad VPN** → nichts zu tun, wenn die Kontonummer in `secrets.yaml` unter
+  `mullvad/account` steht: Mullvad meldet sich beim Booten selbst an und verbindet sich, noch
+  vor dem Login (App über das VPN-Symbol in der Waybar). Optional „Lockdown-Modus“: ohne VPN
+  gar kein Internet.
 - **Notion** → im Notion-Fenster einmal anmelden, das bleibt gespeichert. Links aus Notion öffnen
   sich im selben Chromium-Profil, nicht in Brave.
 - **Monitore**: Auflösung, Bildrate und Anordnung in `home/hyprland/hyprland.lua` (Namen: `hyprctl monitors`)
