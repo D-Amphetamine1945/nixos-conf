@@ -105,7 +105,9 @@ company_vpn:                               # WireGuard-Tunnel aus modules/networ
   publicKey: <PublicKey aus [Peer]>
   endpoint: <Endpoint aus [Peer], host:port>
 user:
-  password: $y$j9T$…                       # Hash von: mkpasswd -m yescrypt
+  password: '$y$j9T$…'                     # Login-Passwort, siehe Abschnitt 6
+root:
+  password: '$y$j9T$…'
 ```
 
 Danach `git add secrets/secrets.yaml`. Die Datei ist verschlüsselt und darf ins Repo.
@@ -140,8 +142,34 @@ dem Terminal den Token, auch Install-Skripte von npm- oder pip-Paketen.
   export FOO_TOKEN="$(cat /run/secrets/api/foo)"
   ```
 
-**Login-Passwort:** In `modules/secrets.nix` die Beispielzeilen zu `user/password` einkommentieren.
-Aber erst, wenn das Secret existiert, sonst kannst du dich nicht mehr anmelden.
+## 6. Login-Passwörter (Benutzer und root)
+
+Die Passwörter von deinem Benutzer und root kommen aus `user/password` und `root/password`
+(`modules/secrets.nix`). Dort steht nur der **Hash**, nie das Passwort selbst. `passwd` wirkt
+nicht mehr dauerhaft.
+
+**Passwort ändern:** Hash erzeugen, in `secrets.yaml` eintragen (in `'…'`), `rebuild`.
+
+```sh
+mkpasswd -m yescrypt      # NixOS
+openssl passwd -6         # Windows (Git Bash)
+```
+
+**Schutz vor Aussperren:** Kann der Rechner `secrets.yaml` nicht entschlüsseln (z. B. nach
+einer Neuinstallation, solange Schritt 3 fehlt), bleibt das bisherige Passwort, und der
+`rebuild` warnt: „Passwort für … nicht aus sops entschlüsselbar“. Sobald der `nixbox`-Schlüssel
+eingetragen ist, gilt beim nächsten `rebuild` das Passwort aus `secrets.yaml`.
+
+**Beim ersten Umstellen** (oder nach einer Passwortänderung) vorsichtig testen:
+
+1. `sudo -i`: eine Root-Shell offen lassen.
+2. `nh os test`: aktiviert die Config, ohne sie zum Boot-Standard zu machen.
+3. `Strg+Alt+F3`: auf der Textkonsole mit dem neuen Passwort anmelden.
+4. Klappt es: `rebuild`. Wenn nicht: in der Root-Shell `passwd <benutzer>` (hält bis zum
+   nächsten rebuild) und `secrets.yaml` korrigieren.
+
+Die vorherige Generation im Bootmenü hilft hier **nicht**: Sie stellt das alte Passwort nicht
+wieder her.
 
 ## Notfall
 
