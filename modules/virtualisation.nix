@@ -11,6 +11,8 @@
   virtualisation.spiceUSBRedirection.enable = true; # USB-Geräte an VMs durchreichen
   programs.virt-manager.enable = true;
 
+  # Bewusst akzeptiert: Die Gruppe "libvirtd" ist faktisch root (VMs können
+  # Host-Dateien/-Geräte einbinden). Ohne sie: virt-manager mit qemu:///session.
   users.users.${username}.extraGroups = [
     "libvirtd"
     "kvm"

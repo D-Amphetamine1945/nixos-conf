@@ -24,10 +24,9 @@
       "flakes"
     ];
     auto-optimise-store = true;
-    trusted-users = [
-      "root"
-      "@wheel"
-    ];
+    # Nur root: ein "trusted user" ist praktisch root (darf z. B. unsignierte Pfade in den
+    # Store legen). Bauen geht auch ohne, `nh os switch` nutzt fürs Umschalten sudo.
+    trusted-users = [ "root" ];
   };
   nixpkgs.config.allowUnfree = true; # Steam, VS Code, Claude Code, VeraCrypt …
 
@@ -69,6 +68,10 @@
   # ── Hardware & Firmware ─────────────────────────────────────────────
   hardware.enableRedistributableFirmware = true; # inkl. CPU-Microcode
   services.fwupd.enable = true; # Firmware-Updates: fwupdmgr update
+
+  # zram: komprimierter Swap im Arbeitsspeicher (bis zu 50 % des RAMs). Wird vor dem
+  # Swap auf der Platte genutzt: schneller, und ausgelagerte Daten bleiben im RAM.
+  zramSwap.enable = true;
 
   # ── System-Tools ────────────────────────────────────────────────────
   environment.systemPackages = with pkgs; [

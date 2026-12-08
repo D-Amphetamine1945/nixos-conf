@@ -5,6 +5,7 @@ result-*
 # Niemals unverschlüsselte Schlüssel committen
 *.agekey
 key.txt
+keys.txt
 *.key
 
 .direnv/

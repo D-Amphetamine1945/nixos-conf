@@ -99,9 +99,7 @@ hl.bind(mod .. " + J", hl.dsp.layout("togglesplit"))
 -- Sitzung
 hl.bind(mod .. " + L",         hl.dsp.exec_cmd("loginctl lock-session"))
 hl.bind(mod .. " + SHIFT + E", hl.dsp.exit())
-
--- Zwischenablage-Verlauf
-hl.bind(mod .. " + SHIFT + V", hl.dsp.exec_cmd("cliphist list | fuzzel --dmenu | cliphist decode | wl-copy"))
+hl.bind(mod .. " + Escape",    hl.dsp.exec_cmd("powermenu")) -- Sperren/Abmelden/Neustart/…
 
 -- Screenshots: Druck = Bereich, Shift+Druck = ganzer Bildschirm, Super+Druck = Bereich als Datei
 hl.bind("Print",           hl.dsp.exec_cmd('grim -g "$(slurp)" - | wl-copy && notify-send "Screenshot" "Bereich kopiert"'))

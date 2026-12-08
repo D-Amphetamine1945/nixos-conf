@@ -24,8 +24,8 @@
     }@inputs:
     let
       # ── Zentrale Einstellungen ────────────────────────────────────────
-      username = "luca"; # ANPASSEN: dein Linux-Benutzername
-      hostname = "desktop"; # ANPASSEN: Rechnername
+      username = "nixuser"; # ANPASSEN: dein Linux-Benutzername
+      hostname = "nixbox"; # ANPASSEN: Rechnername
       system = "x86_64-linux";
       # ──────────────────────────────────────────────────────────────────
 

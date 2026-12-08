@@ -16,7 +16,8 @@ let
 in
 {
   sops = {
-    # Privater age-Schlüssel auf dem Rechner (Kopie deines persönlichen Schlüssels)
+    # Eigener Host-Schlüssel dieses Rechners (nur für root lesbar) – NICHT dein
+    # Recovery-Schlüssel. Erzeugen: siehe secrets/README.md, Schritt 3.
     age.keyFile = "/var/lib/sops-nix/key.txt";
     defaultSopsFile = lib.mkIf (builtins.pathExists secretsFile) secretsFile;
 

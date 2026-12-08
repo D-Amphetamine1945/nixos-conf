@@ -39,4 +39,16 @@ in
     # Medien
     mpv
   ];
+
+  # ── OBS Studio (Aufnahme & Streaming) ───────────────────────────────
+  # Bildschirmaufnahme unter Wayland: Quelle "Bildschirmaufnahme (PipeWire)",
+  # Hyprland fragt dann, welcher Bildschirm/welches Fenster.
+  programs.obs-studio = {
+    enable = true;
+    plugins = with pkgs.obs-studio-plugins; [
+      obs-pipewire-audio-capture # Ton einzelner Apps aufnehmen statt nur "alles"
+    ];
+    # Virtuelle Kamera (OBS-Bild als Webcam in Signal, Element …), braucht ein Kernelmodul:
+    # enableVirtualCamera = true;
+  };
 }

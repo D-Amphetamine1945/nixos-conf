@@ -3,7 +3,7 @@
 {
   programs.brave = {
     enable = true;
-    # Passwörter & Cookies im Schlüsselbund (gnome-keyring) statt im Klartext
+    # Schlüssel für Cookies & Co. im Schlüsselbund (gnome-keyring) statt im Klartext
     commandLineArgs = [ "--password-store=gnome-libsecret" ];
   };
 }

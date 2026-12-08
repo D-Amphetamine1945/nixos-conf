@@ -13,6 +13,8 @@
     ./brave.nix
     ./vscode.nix
     ./element.nix
+    ./editor.nix
+    ./powermenu.nix
   ];
 
   home = {

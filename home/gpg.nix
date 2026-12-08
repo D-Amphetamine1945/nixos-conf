@@ -1,4 +1,5 @@
 # GnuPG mit Agent – funktioniert auch mit OpenPGP-Schlüsseln auf dem YubiKey
+{ pkgs, ... }:
 {
   programs.gpg = {
     enable = true;
@@ -10,7 +11,10 @@
   services.gpg-agent = {
     enable = true;
     enableZshIntegration = true;
-    # Passwort-Dialog: pinentry-gnome3 (Home-Manager-Standard, passt zu gnome-keyring)
+    # Passwort-/PIN-Dialog (auch für die YubiKey-PIN). Explizit gesetzt, sonst greift
+    # der eingebaute Standard von GnuPG. gnome3 nutzt den Prompter von gnome-keyring
+    # (gcr) und fällt im Terminal ohne Desktop auf eine Textabfrage zurück.
+    pinentry.package = pkgs.pinentry-gnome3;
     defaultCacheTtl = 1800; # 30 min
     maxCacheTtl = 7200; # 2 h
   };

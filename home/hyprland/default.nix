@@ -113,6 +113,9 @@ in
         lock_cmd = "pidof hyprlock || hyprlock";
         before_sleep_cmd = "loginctl lock-session";
         after_sleep_cmd = dpms "enable";
+        # Standby erst, wenn hyprlock wirklich gesperrt hat – sonst kann der
+        # Rechner beim Aufwachen kurz den ungesperrten Desktop zeigen.
+        inhibit_sleep = 3;
       };
       listener = [
         {
@@ -141,5 +144,22 @@ in
         }
       ];
     };
+  };
+
+  # ── Nachtlicht ──────────────────────────────────────────────────────
+  # Abends wärmere Farben (weniger Blaulicht), morgens wieder normal.
+  # Wärmer = kleinere Kelvin-Zahl (6500 = neutral, 3500 = sehr warm).
+  services.hyprsunset = {
+    enable = true;
+    settings.profile = [
+      {
+        time = "7:00";
+        identity = true; # tagsüber: keine Farbänderung
+      }
+      {
+        time = "20:00";
+        temperature = 4500;
+      }
+    ];
   };
 }

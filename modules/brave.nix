@@ -46,7 +46,7 @@ in
     BackgroundModeEnabled = false;
 
     # ── Privacy / Komfort ─────────────────────────────────────────────
-    PasswordManagerEnabled = true; # wie im Script; false = Brave-eigener Manager aus
+    PasswordManagerEnabled = false; # Brave-eigener Manager aus – Passwörter in KeePassXC/Bitwarden
     AutofillCreditCardEnabled = false;
     AutofillAddressEnabled = false;
     SyncDisabled = true;

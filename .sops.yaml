@@ -1,13 +1,18 @@
 # sops: Wer darf secrets/* entschlüsseln? Anleitung: secrets/README.md
+# Hier stehen nur ÖFFENTLICHE Schlüssel (age1…). Private Teile gehören nie ins Repo.
 keys:
-  # ANPASSEN: dein öffentlicher age-Schlüssel ("Public key: age1…" von age-keygen)
-  - &personal age1REPLACE_WITH_YOUR_PUBLIC_KEY
-  # Optional: YubiKey als zusätzlicher Schlüssel (age-plugin-yubikey)
-  # - &yubikey age1yubikey1REPLACE
+  # ANPASSEN: Notfall-Schlüssel – privater Teil nur in KeePassXC (`age-keygen` ohne -o)
+  - &recovery age1REPLACE_RECOVERY
+  # ANPASSEN: YubiKey – zum Bearbeiten (`age-plugin-yubikey --list`)
+  - &yubikey age1yubikey1REPLACE
+  # ANPASSEN: Rechner "nixbox" – entschlüsselt beim Booten
+  # (`sudo age-keygen -y /var/lib/sops-nix/key.txt`)
+  - &nixbox age1REPLACE_HOST
 
 creation_rules:
   - path_regex: secrets[/\\][^/\\]+\.(yaml|json|env|ini)$
     key_groups:
       - age:
-          - *personal
-          # - *yubikey
+          - *recovery
+          - *yubikey
+          - *nixbox

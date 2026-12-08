@@ -1,5 +1,7 @@
 # Netzwerk: NetworkManager, Cloudflare-DNS (IPv4 + IPv6), Mullvad, WireGuard, Netzwerk-Tools
 {
+  config,
+  lib,
   pkgs,
   hostname,
   username,
@@ -22,7 +24,17 @@ in
       enable = true;
       # DNS vom Router/DHCP ignorieren – systemweit gilt nur Cloudflare (unten).
       # Lokale Namen deshalb über `hosts` eintragen.
-      dns = "none";
+      # (mkForce, weil das resolved-Modul hier sonst "systemd-resolved" setzt)
+      dns = lib.mkForce "none";
+
+      # MAC-Randomisierung: Netze sehen nicht die echte Hardware-Adresse.
+      # WLAN: bei jeder Verbindung eine neue Zufalls-MAC – kein Wiedererkennen über
+      #   Netze und Besuche hinweg. (Soll das Heim-WLAN dich wiedererkennen, z. B. für
+      #   eine feste IP: "stable" = pro Netz eine feste Zufalls-MAC.)
+      # Kabel: "stable" – die FRITZ!Box sieht immer dasselbe Gerät (feste IP und
+      #   Portfreigaben funktionieren), aber nie die echte MAC.
+      wifi.macAddress = "random";
+      ethernet.macAddress = "stable";
     };
     hosts = {
       "192.168.178.1" = [ "fritz.box" ]; # ANPASSEN, falls die FRITZ!Box eine andere IP hat
@@ -36,9 +48,12 @@ in
     settings.Resolve = {
       DNS = cloudflare;
       FallbackDNS = cloudflare;
-      # Verschlüsselt, wenn möglich. "true" = nur verschlüsselt (strenger,
-      # aber kein DNS mehr in Netzen, die Port 853 blockieren).
-      DNSOverTLS = "opportunistic";
+      # Nur verschlüsselt, mit Zertifikatsprüfung (cloudflare-dns.com).
+      # "opportunistic" prüft kein Zertifikat und fällt still auf Klartext zurück –
+      # ein Angreifer im selben Netz kann das erzwingen.
+      # Kehrseite: In Netzen, die Port 853 blocken (manche Hotel-/Bahn-WLANs mit
+      # Login-Seite), gibt es kein DNS. Dann Mullvad verbinden.
+      DNSOverTLS = "true";
     };
   };
 
@@ -49,10 +64,34 @@ in
     gui.enable = true; # Desktop-App (`mullvad-vpn`)
   };
 
+  # Automatisch verbinden: Der Tunnel steht schon beim Booten, noch vor dem Login.
+  # Der Schalter liegt in Mullvads eigenen Einstellungen; dieser Dienst schaltet ihn
+  # bei jedem Start ein, damit er nicht versehentlich aus bleibt.
+  # Wirkt erst, wenn die Kontonummer eingetragen ist (README → Einmalig von Hand).
+  systemd.services.mullvad-autoconnect = {
+    description = "Mullvad: automatisch verbinden";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "mullvad-daemon.service" ];
+    requires = [ "mullvad-daemon.service" ];
+    path = [ config.services.mullvad-vpn.package ];
+    serviceConfig.Type = "oneshot";
+    script = ''
+      # Der Daemon nimmt erst ein paar Sekunden nach dem Start Befehle an
+      for _ in $(seq 30); do
+        if mullvad auto-connect set on; then
+          mullvad connect || true # schlägt ohne Kontonummer fehl – egal
+          exit 0
+        fi
+        sleep 1
+      done
+      echo "Mullvad-Daemon nicht erreichbar" >&2
+      exit 1
+    '';
+  };
+
   # ── WireGuard ───────────────────────────────────────────────────────
   # Schnellster Weg für eigene Tunnel:  nmcli connection import type wireguard file wg0.conf
-  # Deklarativ (privater Schlüssel per sops, siehe secrets/README.md;
-  # dafür `config` oben zu den Modul-Argumenten hinzufügen):
+  # Deklarativ (privater Schlüssel per sops, siehe secrets/README.md):
   #
   # sops.secrets."wireguard/wg0" = { };
   # networking.wg-quick.interfaces.wg0 = {

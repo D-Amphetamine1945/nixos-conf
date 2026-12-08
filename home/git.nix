@@ -4,8 +4,8 @@
     enable = true;
     settings = {
       # ANPASSEN:
-      # user.name = "Dein Name";
-      # user.email = "du@example.com";
+      # user.name = "Nix";
+      # user.email = "we_dont@exist.nomore";
       init.defaultBranch = "main";
       pull.rebase = true;
     };

@@ -4,66 +4,94 @@ Passwörter, Schlüssel und Tokens liegen **verschlüsselt** in `secrets/secrets
 dürfen so ins Repo. Beim Booten entschlüsselt NixOS sie nach `/run/secrets/…`. Sie landen
 nie im Nix-Store.
 
-**Prinzip:** ein persönlicher age-Schlüssel.
+**Prinzip:** drei age-Schlüssel mit je einer Aufgabe. Kein privater Schlüssel liegt im
+Klartext in deinem Home-Verzeichnis.
 
-- Öffentlicher Teil (`age1…`) → `.sops.yaml` im Repo
-- Privater Teil (`AGE-SECRET-KEY-1…`) → **nur** bei dir: in KeePassXC sichern, plus je eine
-  Kopie auf jedem Rechner, der Secrets bearbeiten oder entschlüsseln soll
+| Schlüssel | Aufgabe | Privater Teil liegt … |
+|---|---|---|
+| `recovery` | Notfall, z. B. wenn der YubiKey verloren geht | **nur** in KeePassXC, nie als Datei |
+| `yubikey` | Secrets bearbeiten (`secrets`) | auf dem YubiKey (verlangt Berührung) |
+| `nixbox` | beim Booten entschlüsseln | in `/var/lib/sops-nix/key.txt`, nur root kann ihn lesen |
 
-> Geht der private Schlüssel verloren, sind alle Secrets weg. Also unbedingt in KeePassXC sichern.
+> Das Repo ist öffentlich. Wer einen der privaten Schlüssel bekommt, kann alle Secrets lesen,
+> auch alte Versionen aus der Git-Historie. Ein Prozess mit deinen Benutzerrechten (z. B. ein
+> bösartiges npm-Paket) kommt an keinen der drei heran.
 
-## 1. Schlüssel erzeugen (einmalig)
+Die öffentlichen Teile (`age1…`) kommen in `.sops.yaml`. **Alle drei** eintragen, bevor du
+`secrets.yaml` anlegst.
 
-**Unter Windows (PowerShell):**
-
-```powershell
-winget install FiloSottile.age SecretsOPerationS.SOPS
-# neues Terminal öffnen, dann:
-New-Item -ItemType Directory -Force "$env:APPDATA\sops\age" | Out-Null
-age-keygen -o "$env:APPDATA\sops\age\keys.txt"
-```
-
-**Oder unter NixOS:**
+## 1. Recovery-Schlüssel (einmalig)
 
 ```sh
-mkdir -p ~/.config/sops/age
-age-keygen -o ~/.config/sops/age/keys.txt
+age-keygen        # ohne -o: Ausgabe nur im Terminal, es entsteht keine Datei
 ```
 
-`age-keygen` gibt `Public key: age1…` aus. Diesen Wert in `.sops.yaml` bei `&personal` eintragen.
-Den Inhalt von `keys.txt` als Eintrag in KeePassXC sichern.
+Unter Windows vorher `winget install FiloSottile.age SecretsOPerationS.SOPS`, sonst unter
+NixOS ausführen (`age` ist installiert).
 
-## 2. Secrets anlegen und bearbeiten
+- Die komplette Ausgabe (`# public key: age1…` und `AGE-SECRET-KEY-1…`) als Eintrag in
+  KeePassXC speichern.
+- Den Wert `age1…` in `.sops.yaml` bei `&recovery` eintragen.
+- Terminal schließen.
+
+## 2. YubiKey-Schlüssel (einmalig pro YubiKey)
+
+Unter NixOS (pcscd und `age-plugin-yubikey` sind schon eingerichtet):
+
+```sh
+age-plugin-yubikey                    # interaktiv: Identität auf dem YubiKey anlegen
+age-plugin-yubikey --list             # zeigt den Empfänger age1yubikey1…
+mkdir -p ~/.config/sops/age
+age-plugin-yubikey --identity > ~/.config/sops/age/keys.txt
+```
+
+- `age1yubikey1…` in `.sops.yaml` bei `&yubikey` eintragen.
+- `keys.txt` enthält hier **nur einen Verweis** auf den YubiKey, nicht den Schlüssel selbst.
+  Ohne den eingesteckten YubiKey und deine Berührung ist die Datei nutzlos.
+
+## 3. Host-Schlüssel (auf dem NixOS-Rechner, einmalig pro Rechner)
+
+```sh
+sudo install -d -m 700 /var/lib/sops-nix
+sudo age-keygen -o /var/lib/sops-nix/key.txt      # gibt "Public key: age1…" aus
+sudo chmod 600 /var/lib/sops-nix/key.txt
+```
+
+- `age1…` in `.sops.yaml` bei `&nixbox` eintragen (später nochmal anzeigen:
+  `sudo age-keygen -y /var/lib/sops-nix/key.txt`).
+- Gibt es `secrets.yaml` schon, für den neuen Schlüssel neu verschlüsseln:
+  `sops updatekeys secrets/secrets.yaml` (YubiKey berühren).
+- Diese Datei nicht kopieren oder sichern. Bei einer Neuinstallation einfach einen neuen
+  Schlüssel erzeugen und `sops updatekeys` ausführen.
+
+## 4. Secrets anlegen und bearbeiten
 
 Im Repo-Ordner (dort liegt `.sops.yaml`):
 
 ```sh
-sops secrets/secrets.yaml     # NixOS: einfach `secrets`
+sops secrets/secrets.yaml     # NixOS: einfach `secrets` (YubiKey berühren)
 ```
-
-Unter Windows vorher den Editor setzen: `$env:EDITOR = "code --wait"`.
-Immer `/` im Pfad verwenden.
 
 Es öffnet sich ein Editor mit Klartext. Beim Speichern verschlüsselt sops automatisch:
 
 ```yaml
+restic:
+  password: <langes zufälliges Passwort>   # für das Backup, siehe README → Backup
 wireguard:
   wg0: <privater WireGuard-Schlüssel>
-api:
-  github: ghp_xxxxxxxxxxxx
 user:
-  password: $y$j9T$…            # Hash von: mkpasswd -m yescrypt
+  password: $y$j9T$…                       # Hash von: mkpasswd -m yescrypt
 ```
 
-Danach `git add secrets/secrets.yaml`, die Datei ist verschlüsselt und darf ins Repo.
+Danach `git add secrets/secrets.yaml`. Die Datei ist verschlüsselt und darf ins Repo.
 
-## 3. In der Config verwenden
+## 5. In der Config verwenden
 
 In `modules/secrets.nix` deklarieren (Name = Pfad in der YAML-Datei):
 
 ```nix
 sops.secrets."wireguard/wg0" = { };                      # nur root
-sops.secrets."api/github" = { owner = username; };       # für deinen Benutzer lesbar
+sops.secrets."api/foo" = { owner = username; };          # für deinen Benutzer lesbar
 ```
 
 **Als Datei:** Viele NixOS-Optionen erwarten einen Dateipfad, z. B. für WireGuard:
@@ -72,38 +100,34 @@ sops.secrets."api/github" = { owner = username; };       # für deinen Benutzer 
 networking.wg-quick.interfaces.wg0.privateKeyFile = config.sops.secrets."wireguard/wg0".path;
 ```
 
-**Als Umgebungsvariable** in der Shell (z. B. in `home/terminal.nix`):
+**Tokens für die Shell:** nicht global in der zsh exportieren. Sonst sieht jeder Prozess aus
+dem Terminal den Token, auch Install-Skripte von npm- oder pip-Paketen.
 
-```nix
-programs.zsh.initContent = ''
-  [ -r /run/secrets/api/github ] && export GITHUB_TOKEN="$(< /run/secrets/api/github)"
-'';
-```
+- **GitHub:** `gh auth login`. Der Token liegt dann im Schlüsselbund, `git push` über https
+  nutzt ihn automatisch. Er gehört gar nicht in sops.
+- **Andere Tokens:** nur pro Projekt über direnv, in der `.envrc` des Projekts:
+  ```sh
+  export FOO_TOKEN="$(cat /run/secrets/api/foo)"
+  ```
 
 **Login-Passwort:** In `modules/secrets.nix` die Beispielzeilen zu `user/password` einkommentieren.
 Aber erst, wenn das Secret existiert, sonst kannst du dich nicht mehr anmelden.
 
-## 4. Schlüssel auf den NixOS-Rechner bringen
+## Notfall
 
-Vor dem ersten `rebuild` mit Secrets, damit das System entschlüsseln kann:
-
-```sh
-# privaten Schlüssel (aus KeePassXC) nach ~/.config/sops/age/keys.txt legen, dann:
-sudo install -D -m 600 ~/.config/sops/age/keys.txt /var/lib/sops-nix/key.txt
-```
-
-## Weitere Schlüssel (z. B. YubiKey)
-
-Optionaler zweiter Schlüssel nur zum Bearbeiten (verlangt Berührung, taugt also nicht fürs Booten):
+**YubiKey verloren:** mit dem Recovery-Schlüssel aus KeePassXC bearbeiten, ohne ihn als
+Datei abzulegen:
 
 ```sh
-age-plugin-yubikey                 # interaktiv: Identität auf dem YubiKey anlegen
-age-plugin-yubikey --list          # zeigt den Empfänger age1yubikey1…
+read -rs SOPS_AGE_KEY && export SOPS_AGE_KEY   # AGE-SECRET-KEY-1… einfügen, Enter
+sops secrets/secrets.yaml
+unset SOPS_AGE_KEY
 ```
 
-Den Empfänger in `.sops.yaml` bei `&yubikey` eintragen, die Zeilen einkommentieren und
-die vorhandenen Secrets neu verschlüsseln:
+Danach einen neuen YubiKey einrichten (Schritt 2), in `.sops.yaml` den alten ersetzen und
+`sops updatekeys secrets/secrets.yaml` ausführen.
 
-```sh
-sops updatekeys secrets/secrets.yaml
-```
+**Schlüssel kompromittiert** (Rechner, YubiKey oder Recovery): den Schlüssel in `.sops.yaml`
+ersetzen und `sops updatekeys` ausführen. **Das allein reicht nicht.** Alte Versionen von
+`secrets.yaml` in der Git-Historie bleiben mit dem alten Schlüssel lesbar. Deshalb die
+betroffenen Secrets selbst ändern: Passwörter, Tokens und WireGuard-Schlüssel neu erzeugen.

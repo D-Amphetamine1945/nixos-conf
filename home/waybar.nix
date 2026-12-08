@@ -40,6 +40,7 @@ in
         "cpu"
         "memory"
         "tray"
+        "custom/power"
       ];
 
       "hyprland/window" = {
@@ -89,6 +90,12 @@ in
       };
 
       tray.spacing = 8;
+
+      "custom/power" = {
+        format = nf "f011";
+        tooltip = false;
+        on-click = "powermenu"; # home/powermenu.nix
+      };
     };
 
     style = ''
@@ -133,7 +140,7 @@ in
         border-radius: 6px;
       }
 
-      #window, #clock, #custom-mullvad, #network, #pulseaudio, #cpu, #memory, #tray {
+      #window, #clock, #custom-mullvad, #network, #pulseaudio, #cpu, #memory, #tray, #custom-power {
         padding: 0 10px;
       }
 
@@ -147,6 +154,8 @@ in
       #custom-mullvad.connected   { color: ${h c.success}; }
       #custom-mullvad.connecting  { color: ${h c.warning}; }
       #custom-mullvad.disconnected { color: ${h c.urgent}; }
+      #custom-power                { color: ${h c.urgent}; padding-right: 14px; }
+      #custom-power:hover          { background: ${h c.surface}; }
     '';
   };
 }

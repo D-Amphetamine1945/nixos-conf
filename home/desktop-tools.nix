@@ -1,4 +1,4 @@
-# Desktop-Helfer: Launcher, Benachrichtigungen, Zwischenablage, Polkit,
+# Desktop-Helfer: Launcher, Benachrichtigungen, Polkit,
 # Dateimanager, Archive, Bild- und PDF-Betrachter, Standard-Apps
 { pkgs, palette, ... }:
 let
@@ -174,6 +174,7 @@ in
   };
 
   # ── Hintergrunddienste ──────────────────────────────────────────────
-  services.cliphist.enable = true; # Zwischenablage-Verlauf (Super+Shift+V)
+  # Bewusst KEIN Zwischenablage-Verlauf (cliphist o. ä.): Der würde kopierte
+  # Passwörter und Tokens dauerhaft auf der Platte speichern.
   services.hyprpolkitagent.enable = true; # Passwort-Dialoge (virt-manager, Mullvad …)
 }

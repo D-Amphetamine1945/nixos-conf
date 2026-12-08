@@ -12,5 +12,8 @@
     ./gaming.nix
     ./yubikey.nix
     ./secrets.nix
+    ./backup.nix
+    ./security.nix
+    ./notion.nix
   ];
 }
