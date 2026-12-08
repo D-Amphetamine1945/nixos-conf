@@ -1,0 +1,10 @@
+# Nix-Build-Ergebnisse
+result
+result-*
+
+# Niemals unverschlüsselte Schlüssel committen
+*.agekey
+key.txt
+*.key
+
+.direnv/

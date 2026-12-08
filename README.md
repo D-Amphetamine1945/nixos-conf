@@ -1,0 +1,140 @@
+# nixos-conf
+
+NixOS-Desktop mit **Hyprland**, durchgehend im Farbschema **[Gogh](https://github.com/Gogh-Co/Gogh/blob/master/themes/Gogh.yml)**.
+Flake + Home Manager, nixpkgs-unstable.
+
+## Inhalt
+
+| Bereich | Was |
+|---|---|
+| Desktop | Hyprland (Lua-Config), greetd + tuigreet, Waybar, Fuzzel, Mako, hyprlock, hypridle, hyprpaper, cliphist, hyprpolkitagent |
+| Apps | Brave, Mullvad Browser, KeePassXC, VeraCrypt, Signal, Element, Vesktop (Vencord), AyuGram, MEGAcmd, Claude Code, VS Code, mpv, PCManFM |
+| Terminal | Ghostty, zsh + Starship, bat, btop, htop, ripgrep, fd, git, gh, fastfetch (Alias `neofetch`) |
+| Entwicklung | Rust (cargo, rustc, clippy, rustfmt, rust-analyzer), Node.js + npm, TypeScript, tsx, nodemon, pnpm, ESLint, Prettier, direnv + nix-direnv |
+| Container | Docker (Engine + CLI, compose, buildx) |
+| Netzwerk | NetworkManager, Cloudflare-DNS (IPv4/IPv6, DNS-over-TLS), Mullvad VPN, WireGuard, nmap, whois, dig, mtr, traceroute, iperf3, tcpdump, Wireshark, bandwhich |
+| VMs | QEMU/KVM, libvirt, virt-manager, swtpm (TPM für Windows 11) |
+| Gaming | Steam, Proton-GE, GameMode, Gamescope, MangoHud |
+| Verschlüsselung | age, sops-nix, VeraCrypt |
+
+## Struktur
+
+```
+flake.nix                  Einstiegspunkt – Benutzername & Hostname hier
+theme/gogh.nix             Farbpalette – alle Farben kommen von hier
+hosts/desktop/             Rechner-spezifisch (GPU, Hardware, stateVersion)
+modules/                   System (NixOS)
+  core.nix                 Boot, Nix, Sprache, Benutzer, System-Tools
+  gpu.nix                  Treiber für amd / nvidia / intel
+  desktop.nix              Hyprland, Login, Audio, Schlüsselbund, Schriften
+  network.nix              DNS, Mullvad, WireGuard, Netzwerk-Tools
+  apps.nix                 Anwendungen
+  brave.nix                Brave-Richtlinien + Erweiterungen
+  virtualisation.nix       QEMU / libvirt
+  docker.nix               Docker
+  gaming.nix               Steam & Co.
+  secrets.nix              sops-nix
+home/                      Benutzer (Home Manager)
+  hyprland/hyprland.lua    Hyprland-Config (Tastenkürzel, Monitore, Regeln)
+  hyprland/default.nix     hyprlock, hypridle, hyprpaper
+  dev.nix                  Rust, Node.js/TypeScript, direnv
+  waybar.nix, desktop-tools.nix, theme.nix, terminal.nix, vscode.nix, …
+secrets/                   verschlüsselte Secrets (siehe secrets/README.md)
+```
+
+## Vor der Installation anpassen
+
+1. `flake.nix` → `username` und `hostname`
+2. `hosts/desktop/default.nix` → `my.gpu` (`"amd"`, `"nvidia"` oder `"intel"`)
+3. `home/git.nix` → Name und E-Mail für Git
+
+## Installation
+
+1. **NixOS installieren** mit dem grafischen ISO-Installer:
+   - Benutzername = `username` aus `flake.nix`
+   - Desktop: **„No desktop“**
+   - Verschlüsselung nach Wunsch
+2. Nach dem Neustart das Repo holen:
+   ```sh
+   nix-shell -p git
+   git clone <REPO-URL> ~/nixos-conf
+   cd ~/nixos-conf
+   ```
+3. **Hardware-Config übernehmen** (ersetzt den Platzhalter):
+   ```sh
+   cp /etc/nixos/hardware-configuration.nix hosts/desktop/
+   ```
+   - Bei Verschlüsselung: die Zeilen `boot.initrd.luks.devices…` aus
+     `/etc/nixos/configuration.nix` zusätzlich in `hosts/desktop/hardware-configuration.nix` kopieren.
+   - `system.stateVersion` aus `/etc/nixos/configuration.nix` in `hosts/desktop/default.nix` übernehmen.
+4. **Wichtig für Flakes:** neue Dateien müssen in Git bekannt sein:
+   ```sh
+   git add -A
+   ```
+5. System bauen und umschalten:
+   ```sh
+   sudo nixos-rebuild switch --flake .#desktop \
+     --option experimental-features "nix-command flakes"
+   ```
+6. Neustarten → Login über tuigreet → Hyprland startet.
+
+## Alltag
+
+| Befehl | Wirkung |
+|---|---|
+| `rebuild` | Config anwenden (`nh os switch`) |
+| `update` | Pakete aktualisieren (flake.lock) und anwenden |
+| `nh clean all` | Alte Generationen löschen (läuft auch automatisch) |
+| `sudo nixos-rebuild switch --rollback` | Vorherige Generation (alternativ im Bootmenü wählen) |
+| `fwupdmgr update` | Firmware-Updates |
+
+## Tastenkürzel (Super = Windows-Taste)
+
+| Taste | Aktion |
+|---|---|
+| `Super + Enter` | Terminal (Ghostty) |
+| `Super + Leertaste` | App-Starter (Fuzzel) |
+| `Super + E` / `Super + B` | Dateimanager / Brave |
+| `Super + Q` | Fenster schließen |
+| `Super + F` / `Super + V` | Vollbild / Schwebend |
+| `Super + Pfeile` | Fokus wechseln (`+ Shift`: Fenster verschieben) |
+| `Super + 1…0` | Workspace (`+ Shift`: Fenster dorthin) |
+| `Super + S` | Scratchpad |
+| `Super + L` | Sperren |
+| `Super + Shift + V` | Zwischenablage-Verlauf |
+| `Druck` / `Shift + Druck` | Screenshot Bereich / Bildschirm → Zwischenablage |
+| `Super + Druck` | Screenshot Bereich → `~/Pictures/Screenshots` |
+| `Super + Shift + E` | Hyprland beenden |
+
+## Einmalig von Hand
+
+Diese Einstellungen lassen sich nicht deklarativ setzen:
+
+- **Brave** (Rest per Richtlinie, prüfen unter `brave://policy`):
+  - Shields → „Tracker & Werbung blockieren“ auf **Aggressiv**
+  - Einstellungen → Datenschutz → **„Do Not Track“** an
+  - Optional: Darstellung → Design **GTK**, damit Brave die Gogh-Farben übernimmt
+- **KeePassXC** → Einstellungen → Allgemein → Benutzeroberfläche → Design **„Klassisch“** (dann gelten die Gogh-Farben aus Qt)
+- **Mullvad VPN** → Kontonummer eintragen; optional „Automatisch verbinden“ und „Lockdown-Modus“
+- **Monitore**: Auflösung, Bildrate und Anordnung in `home/hyprland/hyprland.lua` (Namen: `hyprctl monitors`)
+
+Eigene Themes ohne Nix-Anbindung: Vesktop, AyuGram, Steam, Signal.
+
+## DNS
+
+Systemweit **Cloudflare** (`1.1.1.1`, `1.0.0.1`, `2606:4700:4700::1111`, `2606:4700:4700::1001`)
+über systemd-resolved, DNS-over-TLS wenn möglich. DNS vom Router wird ignoriert;
+lokale Namen stehen deshalb fest in `networking.hosts` (`modules/network.nix`),
+z. B. `fritz.box` → `192.168.178.1`.
+Ist Mullvad verbunden, nutzt das System Mullvads DNS. Brave nutzt zusätzlich
+Cloudflare per DNS-over-HTTPS.
+
+Prüfen: `resolvectl status`
+
+## Entwicklung
+
+- `cargo install …` landet in `~/.cargo/bin`, `npm install -g …` in `~/.npm-global` (beides im PATH).
+- Bibliotheken für Projekte (openssl, Python-Pakete …) nicht global installieren, sondern pro
+  Projekt: `flake.nix` mit `devShells` + `.envrc` mit `use flake` → `direnv allow`.
+- Docker + Mullvad: Mullvads Firewall kann den Netzwerkverkehr von Containern blockieren.
+  Haben Container bei aktivem VPN kein Internet, zum Eingrenzen Mullvad kurz trennen.

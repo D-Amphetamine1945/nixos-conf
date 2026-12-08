@@ -1,0 +1,10 @@
+# sops-Konfiguration – Anleitung: secrets/README.md
+keys:
+  # ANPASSEN: Ausgabe von `sudo age-keygen -y /var/lib/sops-nix/key.txt`
+  - &desktop age1REPLACE_WITH_YOUR_PUBLIC_KEY
+
+creation_rules:
+  - path_regex: secrets/[^/]+\.(yaml|json|env|ini)$
+    key_groups:
+      - age:
+          - *desktop

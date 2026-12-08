@@ -1,0 +1,63 @@
+{
+  description = "NixOS-Desktop: Hyprland, Gogh-Theme, Privacy-Setup";
+
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+
+    home-manager = {
+      url = "github:nix-community/home-manager";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    sops-nix = {
+      url = "github:Mic92/sops-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+  };
+
+  outputs =
+    {
+      nixpkgs,
+      home-manager,
+      sops-nix,
+      ...
+    }@inputs:
+    let
+      # ── Zentrale Einstellungen ────────────────────────────────────────
+      username = "luca"; # ANPASSEN: dein Linux-Benutzername
+      hostname = "desktop"; # ANPASSEN: Rechnername
+      system = "x86_64-linux";
+      # ──────────────────────────────────────────────────────────────────
+
+      palette = import ./theme/gogh.nix;
+      specialArgs = {
+        inherit
+          inputs
+          username
+          hostname
+          palette
+          ;
+      };
+    in
+    {
+      nixosConfigurations.${hostname} = nixpkgs.lib.nixosSystem {
+        inherit specialArgs;
+        modules = [
+          ./hosts/desktop
+          sops-nix.nixosModules.sops
+          home-manager.nixosModules.home-manager
+          {
+            home-manager = {
+              useGlobalPkgs = true;
+              useUserPackages = true;
+              backupFileExtension = "hm-backup";
+              extraSpecialArgs = specialArgs;
+              users.${username} = import ./home;
+            };
+          }
+        ];
+      };
+
+      formatter.${system} = nixpkgs.legacyPackages.${system}.nixfmt;
+    };
+}
