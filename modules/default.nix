@@ -8,8 +8,9 @@
     ./apps.nix
     ./brave.nix
     ./virtualisation.nix
-    ./docker.nix
+    ./dev.nix
     ./gaming.nix
+    ./yubikey.nix
     ./secrets.nix
   ];
 }

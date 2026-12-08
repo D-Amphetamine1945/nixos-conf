@@ -1,4 +1,4 @@
-# Entwicklung: Rust, Node.js/TypeScript, direnv, fastfetch
+# Entwicklung: Rust, Node.js/TypeScript, Python, direnv, fastfetch
 { pkgs, ... }:
 {
   home.packages = with pkgs; [
@@ -22,6 +22,11 @@
     prettier
     typescript-language-server
 
+    # Python
+    python3
+    uv # Projekte, venvs, Pakete (statt pip)
+    ruff # Linter + Formatter
+
     # System-Info (Nachfolger von neofetch)
     fastfetch
   ];
@@ -29,7 +34,11 @@
   programs.zsh.shellAliases.neofetch = "fastfetch";
 
   # `cargo install` und `npm install -g` landen im Home-Verzeichnis (der Nix-Store ist schreibgeschützt)
-  home.sessionVariables.NPM_CONFIG_PREFIX = "$HOME/.npm-global";
+  home.sessionVariables = {
+    NPM_CONFIG_PREFIX = "$HOME/.npm-global";
+    # uv soll das Python aus Nix nutzen statt eigene (unter NixOS nicht lauffähige) Builds zu laden
+    UV_PYTHON_DOWNLOADS = "never";
+  };
   home.sessionPath = [
     "$HOME/.cargo/bin"
     "$HOME/.npm-global/bin"

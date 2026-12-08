@@ -8,6 +8,7 @@
     ./theme.nix
     ./terminal.nix
     ./git.nix
+    ./gpg.nix
     ./dev.nix
     ./brave.nix
     ./vscode.nix

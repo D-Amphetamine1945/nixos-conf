@@ -8,10 +8,12 @@ Flake + Home Manager, nixpkgs-unstable.
 | Bereich | Was |
 |---|---|
 | Desktop | Hyprland (Lua-Config), greetd + tuigreet, Waybar, Fuzzel, Mako, hyprlock, hypridle, hyprpaper, cliphist, hyprpolkitagent |
-| Apps | Brave, Mullvad Browser, KeePassXC, VeraCrypt, Signal, Element, Vesktop (Vencord), AyuGram, MEGAcmd, Claude Code, VS Code, mpv, PCManFM |
+| Apps | Brave, Mullvad Browser, KeePassXC, VeraCrypt, Signal, Element, Vesktop (Vencord), AyuGram, MEGAcmd, Claude Code, VS Code |
+| Dateien & Medien | PCManFM, xarchiver (+ unrar), imv (Bilder), zathura (PDF), mpv |
 | Terminal | Ghostty, zsh + Starship, bat, btop, htop, ripgrep, fd, git, gh, fastfetch (Alias `neofetch`) |
-| Entwicklung | Rust (cargo, rustc, clippy, rustfmt, rust-analyzer), Node.js + npm, TypeScript, tsx, nodemon, pnpm, ESLint, Prettier, direnv + nix-direnv |
+| Entwicklung | Rust (cargo, rustc, clippy, rustfmt, rust-analyzer), Node.js + npm, TypeScript, tsx, nodemon, pnpm, ESLint, Prettier, Python + uv + ruff, direnv + nix-direnv, nix-ld |
 | Container | Docker (Engine + CLI, compose, buildx) |
+| YubiKey & GnuPG | pcscd, ykman, Yubico Authenticator, age-plugin-yubikey, GnuPG + Agent |
 | Netzwerk | NetworkManager, Cloudflare-DNS (IPv4/IPv6, DNS-over-TLS), Mullvad VPN, WireGuard, nmap, whois, dig, mtr, traceroute, iperf3, tcpdump, Wireshark, bandwhich |
 | VMs | QEMU/KVM, libvirt, virt-manager, swtpm (TPM für Windows 11) |
 | Gaming | Steam, Proton-GE, GameMode, Gamescope, MangoHud |
@@ -31,14 +33,17 @@ modules/                   System (NixOS)
   apps.nix                 Anwendungen
   brave.nix                Brave-Richtlinien + Erweiterungen
   virtualisation.nix       QEMU / libvirt
-  docker.nix               Docker
+  dev.nix                  Docker, nix-ld
   gaming.nix               Steam & Co.
-  secrets.nix              sops-nix
+  yubikey.nix              YubiKey (pcscd, udev, Tools)
+  secrets.nix              sops-nix – hier Secrets deklarieren
 home/                      Benutzer (Home Manager)
   hyprland/hyprland.lua    Hyprland-Config (Tastenkürzel, Monitore, Regeln)
   hyprland/default.nix     hyprlock, hypridle, hyprpaper
-  dev.nix                  Rust, Node.js/TypeScript, direnv
-  waybar.nix, desktop-tools.nix, theme.nix, terminal.nix, vscode.nix, …
+  dev.nix                  Rust, Node.js/TypeScript, Python, direnv
+  desktop-tools.nix        Launcher, Benachrichtigungen, Archive, Bilder, PDF, Standard-Apps
+  gpg.nix                  GnuPG + Agent
+  waybar.nix, theme.nix, terminal.nix, vscode.nix, …
 secrets/                   verschlüsselte Secrets (siehe secrets/README.md)
 ```
 
@@ -57,7 +62,7 @@ secrets/                   verschlüsselte Secrets (siehe secrets/README.md)
 2. Nach dem Neustart das Repo holen:
    ```sh
    nix-shell -p git
-   git clone <REPO-URL> ~/nixos-conf
+   git clone https://github.com/D-Amphetamine1945/nixos-conf.git ~/nixos-conf
    cd ~/nixos-conf
    ```
 3. **Hardware-Config übernehmen** (ersetzt den Platzhalter):
@@ -134,7 +139,15 @@ Prüfen: `resolvectl status`
 ## Entwicklung
 
 - `cargo install …` landet in `~/.cargo/bin`, `npm install -g …` in `~/.npm-global` (beides im PATH).
+- Python: Pakete pro Projekt mit `uv` (`uv init`, `uv add requests`, `uv run …`). Ein globales
+  `pip install` ist unter NixOS gesperrt.
 - Bibliotheken für Projekte (openssl, Python-Pakete …) nicht global installieren, sondern pro
   Projekt: `flake.nix` mit `devShells` + `.envrc` mit `use flake` → `direnv allow`.
 - Docker + Mullvad: Mullvads Firewall kann den Netzwerkverkehr von Containern blockieren.
   Haben Container bei aktivem VPN kein Internet, zum Eingrenzen Mullvad kurz trennen.
+
+## Secrets
+
+Passwörter, Schlüssel und Tokens verschlüsselt im Repo (sops + age): Einrichtung und
+Beispiele in [secrets/README.md](secrets/README.md), deklariert werden sie in
+`modules/secrets.nix`. Bearbeiten unter NixOS: `secrets`.

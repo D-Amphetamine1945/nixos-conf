@@ -44,6 +44,7 @@ in
       ll = "ls -lah --color=auto";
       rebuild = "nh os switch"; # Config anwenden
       update = "nh os switch --update"; # flake.lock aktualisieren + anwenden
+      secrets = "(cd ~/nixos-conf && sops secrets/secrets.yaml)"; # Secrets bearbeiten
     };
   };
 
