@@ -140,8 +140,11 @@ Diese Einstellungen lassen sich nicht deklarativ setzen:
 - **KeePassXC** → Einstellungen → Allgemein → Benutzeroberfläche → Design **„Klassisch“** (dann gelten die Gogh-Farben aus Qt)
 - **Mullvad VPN** → nichts zu tun, wenn die Kontonummer in `secrets.yaml` unter
   `mullvad/account` steht: Mullvad meldet sich beim Booten selbst an und verbindet sich, noch
-  vor dem Login (App über das VPN-Symbol in der Waybar). Optional „Lockdown-Modus“: ohne VPN
-  gar kein Internet.
+  vor dem Login (App über das VPN-Symbol in der Waybar). Standard bei jedem Start:
+  **Lockdown-Modus** (ohne VPN gar kein Internet) und **Multihop** (Frankfurt → zufälliger
+  Ausgang). Änderungen in der App gelten bis zum Neustart (`modules/network.nix`).
+  WLAN mit Login-Seite: `mullvad lockdown-mode set off`, im Browser anmelden, Mullvad
+  verbinden, dann wieder `mullvad lockdown-mode set on`.
 - **Notion** → im Notion-Fenster einmal anmelden, das bleibt gespeichert. Links aus Notion öffnen
   sich im selben Chromium-Profil, nicht in Brave.
 - **Monitore**: Auflösung, Bildrate und Anordnung in `home/hyprland/hyprland.lua` (Namen: `hyprctl monitors`)
@@ -254,8 +257,8 @@ sehen VMs **nur deine Mullvad-IP** (`modules/virtualisation.nix`):
 - **QEMU läuft als Benutzer `qemu-libvirtd`**, nicht als root. Für ISOs oder Images im
   Home-Ordner fragt virt-manager beim ersten Mal, ob es die Zugriffsrechte anpassen soll: „Ja“.
 
-**Nicht abgedeckt** (am Kill-Switch vorbei, dagegen hilft nur Mullvads Lockdown-Modus,
-`mullvad lockdown-mode set on`):
+**Nicht abgedeckt** (am Kill-Switch vorbei, dagegen hilft nur Mullvads Lockdown-Modus –
+standardmäßig an, siehe [Einmalig von Hand](#einmalig-von-hand)):
 
 - VMs über die Verbindung „QEMU/KVM Benutzersitzung“ (`qemu:///session`) und direkt per
   `qemu-system-…` gestartete VMs.
