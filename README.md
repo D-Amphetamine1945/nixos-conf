@@ -275,3 +275,21 @@ standardmäßig an, siehe [Einmalig von Hand](#einmalig-von-hand)):
 Kein Netz trotz verbundenem Mullvad: auf dem Host `ip link | grep mullvad` prüfen. Heißt das
 Interface nicht `wg0-mullvad`, in `modules/virtualisation.nix` `mullvadIf` anpassen. Was der
 Kill-Switch verwirft, zeigen die Zähler in `sudo nft list table inet vm_killswitch`.
+
+## company_vpn
+
+WireGuard-Tunnel ins Firmennetz (nur `10.8.0.0/24` und `10.11.0.0/24`). Er läuft **nicht durch
+Mullvad**, sondern direkt über die normale Verbindung, der Server sieht deine echte IP.
+Einrichtung: `modules/network.nix`, Schlüssel und Gegenstelle: `company_vpn/…` in
+`secrets/secrets.yaml`.
+
+| Befehl | Wirkung |
+|---|---|
+| `sudo systemctl start wg-quick-company_vpn` | Verbinden (`stop` = trennen) |
+| `sudo wg show company_vpn` | Status: steht „latest handshake“ da, ist die Verbindung aufgebaut |
+| `sudo tcpdump -ni any udp port 31820` | Tunnelpakete müssen über die echte Netzwerkkarte (`wlp…`/`enp…`) gehen, nicht über `wg0-mullvad` |
+
+Kein Handshake? Mullvads Firewall lässt den Tunnel nur durch, wenn Mullvads Split-Tunneling
+läuft (dieselbe Technik wie `mullvad-exclude`). Prüfen:
+`sudo nft list ruleset | grep -c 'ct mark 0x00000f41'`. Ergibt das `0`, läuft es nicht, den
+Grund zeigt `journalctl -u mullvad-daemon | grep -i split`.
