@@ -7,6 +7,58 @@ let
 
   # Standard-Apps pro Dateityp (Doppelklick in PCManFM, Links usw.)
   defaultsFor = app: types: builtins.listToAttrs (map (t: { name = t; value = app; }) types);
+
+  # ── Metadaten (mat2) ────────────────────────────────────────────────
+  # Fotos, PDFs, Office-Dokumente, Audio und Video tragen oft Metadaten: Kamera, GPS-Position,
+  # Autor, Software, Bearbeitungszeiten. Vor dem Teilen in PCManFM: Rechtsklick → „Metadaten
+  # entfernen“ legt eine bereinigte Kopie daneben (bild.jpg → bild.cleaned.jpg), das Original
+  # bleibt. „Metadaten anzeigen“ zeigt, was drinsteht.
+  mat2Bin = "${pkgs.mat2}/bin/mat2";
+  notify = "${pkgs.libnotify}/bin/notify-send";
+
+  mat2Clean = pkgs.writeShellScript "mat2-clean" ''
+    # Dateinamen für die Benachrichtigung (mako liest sie als Markup)
+    esc() { printf '%s' "$1" | ${pkgs.gnused}/bin/sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g'; }
+    ok=0
+    failed=
+    for f in "$@"; do
+      if ${mat2Bin} -- "$f" >/dev/null 2>&1; then
+        ok=$((ok + 1))
+      else
+        failed="$failed
+    $(esc "''${f##*/}")"
+      fi
+    done
+    if [ -z "$failed" ]; then
+      ${notify} -a mat2 "Metadaten entfernt" "$ok Datei(en): bereinigte Kopie (*.cleaned.*) daneben"
+    else
+      ${notify} -a mat2 -u critical "Metadaten nicht überall entfernt" \
+        "$ok bereinigt. Format nicht unterstützt oder Fehler:$failed"
+    fi
+  '';
+
+  mat2Show = pkgs.writeShellScript "mat2-show" ''
+    for f in "$@"; do
+      printf '── %s\n' "''${f##*/}"
+      ${mat2Bin} --show -- "$f" 2>&1
+      echo
+    done | ${pkgs.less}/bin/less
+  '';
+
+  # Rechtsklick-Aktionen für PCManFM (Format: FileManager-Actions)
+  fileAction = name: tooltip: icon: exec: ''
+    [Desktop Entry]
+    Type=Action
+    Name=${name}
+    Tooltip=${tooltip}
+    Icon=${icon}
+    Profiles=files;
+
+    [X-Action-Profile files]
+    Name=${name}
+    MimeTypes=all/allfiles;
+    Exec=${exec} %F
+  '';
 in
 {
   home.packages = with pkgs; [
@@ -19,7 +71,17 @@ in
     wl-clipboard # wl-copy / wl-paste
     playerctl # Medientasten
     libnotify # notify-send
+    mat2 # Metadaten entfernen (auch im Terminal: mat2 datei.jpg)
   ];
+
+  # Rechtsklick in PCManFM (mat2, oben)
+  xdg.dataFile."file-manager/actions/mat2-clean.desktop".text =
+    fileAction "Metadaten entfernen" "Bereinigte Kopie ohne Metadaten daneben anlegen (mat2)"
+      "edit-clear-all"
+      "${mat2Clean}";
+  xdg.dataFile."file-manager/actions/mat2-show.desktop".text =
+    fileAction "Metadaten anzeigen" "Metadaten der Datei anzeigen (mat2)" "document-properties"
+      "ghostty -e ${mat2Show}";
 
   # ── Bildbetrachter ──────────────────────────────────────────────────
   programs.imv = {

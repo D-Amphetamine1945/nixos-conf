@@ -31,6 +31,39 @@ let
     printf '{"text":"%s","class":"%s","tooltip":"%s"}\n' "$txt" "$cls" "''${s:-Mullvad-Dienst nicht erreichbar}"
   '';
 
+  # ── Kamera & Mikrofon (modules/security/camera-mic.nix) ─────────────
+  # Klick aufs Symbol öffnet dieses Menü. Die Einträge (id) gehören zu menu-actions unten.
+  camMicMenu = pkgs.writeText "waybar-camera-mic-menu.xml" ''
+    <?xml version="1.0" encoding="UTF-8"?>
+    <interface>
+      <object class="GtkMenu" id="menu">
+        <child>
+          <object class="GtkMenuItem" id="cam-on">
+            <property name="label">${nf "f0567"}  Kamera an (fragt nach dem Passwort)</property>
+          </object>
+        </child>
+        <child>
+          <object class="GtkMenuItem" id="cam-off">
+            <property name="label">${nf "f0568"}  Kamera aus</property>
+          </object>
+        </child>
+        <child>
+          <object class="GtkSeparatorMenuItem" id="sep"/>
+        </child>
+        <child>
+          <object class="GtkMenuItem" id="mic-on">
+            <property name="label">${nf "f036c"}  Mikrofon an</property>
+          </object>
+        </child>
+        <child>
+          <object class="GtkMenuItem" id="mic-off">
+            <property name="label">${nf "f036d"}  Mikrofon aus</property>
+          </object>
+        </child>
+      </object>
+    </interface>
+  '';
+
   # ── Wetter ──────────────────────────────────────────────────────────
   # Daten von Open-Meteo (frei, ohne Konto). Der Ort steht verschlüsselt in sops unter
   # weather/location ("Ort, Land"), damit er nicht im öffentlichen Repo steht. Das Skript
@@ -232,6 +265,9 @@ in
         "custom/mullvad"
         "network"
         "pulseaudio"
+      ]
+      ++ lib.optional osConfig.my.cameraMic.enable "custom/camera-mic"
+      ++ [
         "group/system"
         "tray"
         "custom/power"
@@ -288,6 +324,23 @@ in
           (nf "f028")
         ];
         on-click = "pwvucontrol";
+      };
+
+      # Kamera und Mikrofon: Symbole durchgestrichen = aus, rot = gerade in Benutzung.
+      # Details im Tooltip, Klick öffnet das Menü (camMicMenu oben).
+      "custom/camera-mic" = {
+        exec = "camera-mic-status";
+        return-type = "json";
+        interval = 3;
+        signal = 9; # `kamera`/`mikrofon` lassen sofort neu zeichnen
+        menu = "on-click";
+        menu-file = "${camMicMenu}";
+        menu-actions = {
+          cam-on = "kamera an";
+          cam-off = "kamera aus";
+          mic-on = "mikrofon an";
+          mic-off = "mikrofon aus";
+        };
       };
 
       # CPU, Arbeitsspeicher und Platte als eine Kapsel (CSS: #system)
@@ -392,8 +445,25 @@ in
         box-shadow: inset 0 -2px ${h c.urgent};
       }
 
-      #window, #clock, #custom-weather, #custom-mullvad, #network, #pulseaudio, #tray {
+      #window, #clock, #custom-weather, #custom-mullvad, #network, #pulseaudio, #custom-camera-mic, #tray {
         padding: 0 10px;
+      }
+
+      /* Menü der Kamera-/Mikrofon-Schalter: Glas wie die Tooltips */
+      menu {
+        background: alpha(${h c.background}, 0.9);
+        border: 1px solid alpha(${h c.accent}, 0.6);
+        border-radius: 4px;
+        padding: 4px 0;
+      }
+      menuitem {
+        padding: 6px 14px;
+        color: ${h c.foreground};
+      }
+      menuitem:hover { background: alpha(${h c.accent}, 0.2); }
+      menu separator {
+        margin: 4px 0;
+        background: alpha(${h c.foreground}, 0.1);
       }
       #window { color: ${h c.muted}; }
       #clock { font-weight: bold; }
@@ -422,7 +492,10 @@ in
       #custom-mullvad.connected   { color: ${h c.success}; }
       #custom-mullvad.connecting  { color: ${h c.warning}; }
       #custom-mullvad.disconnected { color: ${h c.urgent}; }
-      #network:hover, #pulseaudio:hover, #custom-mullvad:hover, #clock:hover, #disk:hover {
+      #custom-camera-mic.off      { color: ${h c.success}; }
+      #custom-camera-mic.on       { color: ${h c.warning}; }
+      #custom-camera-mic.live     { color: ${h c.urgent}; }
+      #network:hover, #pulseaudio:hover, #custom-mullvad:hover, #custom-camera-mic:hover, #clock:hover, #disk:hover {
         background: alpha(${h c.accent}, 0.15);
       }
 

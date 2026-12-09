@@ -66,9 +66,19 @@ in
     # ── WebRTC-Leaks ──────────────────────────────────────────────────
     WebRtcIPHandling = "disable_non_proxied_udp";
 
-    # ── Secure DNS: Cloudflare (DNS-over-HTTPS) ───────────────────────
-    DnsOverHttpsMode = "secure";
-    DnsOverHttpsTemplates = "https://chrome.cloudflare-dns.com/dns-query";
+    # ── DNS über das System, also über Mullvad ────────────────────────
+    # Kein eigenes DNS-over-HTTPS: Brave fragt den Resolver des Systems, und der fragt bei
+    # verbundenem Mullvad dessen DNS-Server im Tunnel (README → DNS). Mit DoH zu Cloudflare
+    # sähe Cloudflare jede aufgerufene Domain, und du fielest unter Mullvad-Nutzern auf.
+    DnsOverHttpsMode = "off";
+
+    # ── Speichersparmodus: Hintergrund-Tabs aus dem RAM ───────────────
+    # Tabs, die eine Weile nicht im Vordergrund waren, entlädt Brave; beim Anklicken lädt die
+    # Seite neu. Ihr Inhalt liegt dann nicht mehr im Arbeitsspeicher (init_on_free
+    # überschreibt ihn, modules/hardening/memory.nix), wer den laufenden Rechner ausliest,
+    # findet weniger.
+    HighEfficiencyModeEnabled = true;
+    MemorySaverModeSavings = 2; # 0 = moderat, 1 = ausgewogen, 2 = maximal: entlädt am frühesten
 
     # ── Shields ───────────────────────────────────────────────────────
     DefaultBraveAdblockSetting = 2; # Werbung & Tracker blocken

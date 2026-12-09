@@ -8,7 +8,7 @@ Bedienung von Notabschaltung, USB- und Sperrbildschirm-Wächter:
 
 | Angriff | Wann | Schutz |
 |---|---|---|
-| [DMA über Thunderbolt/USB4](#dma-angriff-über-thunderbolt--usb4) | Rechner läuft, gesperrt | BIOS: IOMMU und Thunderbolt-Sicherheit. In der Config noch nichts |
+| [DMA über Thunderbolt/USB4](#dma-angriff-über-thunderbolt--usb4) | Rechner läuft, gesperrt | BIOS: IOMMU und Thunderbolt-Sicherheit. Config: IOMMU streng (`my.dmaProtection`) |
 | [Kaltstart](#kaltstart-angriff-cold-boot) | kurz nach dem Ausschalten | RAM-Verschlüsselung, LUKS-Schlüssel beim Ausschalten löschen |
 
 ## DMA-Angriff über Thunderbolt / USB4
@@ -66,18 +66,24 @@ Im BIOS:
 3. **BIOS-Passwort** ([README → Secure Boot](README.md#secure-boot), Schritt 5), damit niemand
    die Einstellungen zurückstellt.
 
-**Optional, in der Config noch nicht aktiv:** Kernel-Parameter, die die IOMMU strenger nutzen.
-In `modules/hardening/memory.nix` bei `boot.kernelParams` ergänzen:
+In der Config (`modules/hardening/memory.nix`, Schalter `my.dmaProtection` in
+`hosts/desktop/default.nix`): Kernel-Parameter, die die IOMMU streng nutzen. Sie wirken nur,
+wenn die IOMMU im BIOS an ist (Schritt 1).
 
-```nix
-"iommu=force"                # IOMMU immer nutzen
-"iommu.passthrough=0"        # kein Gerät bekommt ungefilterten Zugriff
-"iommu.strict=1"             # Freigaben sofort zurücknehmen, nicht gesammelt später
-"efi=disable_early_pci_dma"  # DMA auch während des Bootens sperren, bevor die IOMMU läuft
-```
+| Parameter | Wirkung | Standard |
+|---|---|---|
+| `intel_iommu=on` | Intel: IOMMU einschalten (AMD: an, sobald im BIOS aktiv) | an |
+| `iommu=force` | IOMMU immer nutzen | an |
+| `iommu.passthrough=0` | kein Gerät bekommt ungefilterten Zugriff | an |
+| `iommu.strict=1` | Freigaben sofort zurücknehmen, nicht gesammelt später. Kostet bei sehr schnellen SSDs und Netzwerkkarten etwas Leistung | an |
+| `efi=disable_early_pci_dma` | DMA auch während des Bootens sperren, bevor die IOMMU läuft | aus: `my.dmaProtection.earlyBoot = true;` |
 
 `efi=disable_early_pci_dma` verhindert auf manchen Mainboards den Start. Dann im Bootmenü die
-vorherige Generation wählen und den Parameter wieder entfernen.
+vorherige Generation wählen und den Schalter wieder ausschalten. Alles zusammen abschalten:
+`my.dmaProtection.enable = false;`.
+
+Prüfen: `cat /proc/cmdline` zeigt die Parameter, `sudo dmesg | grep -iE 'AMD-Vi|DMAR'` die
+laufende IOMMU, `iommu_dma_protection` (oben) muss `1` sein.
 
 Der USB-Wächter könnte zusätzlich auf Thunderbolt-Geräte reagieren. Das ist noch nicht
 umgesetzt: Beim Aufwachen aus der Bereitschaft melden sich Thunderbolt-Geräte anders neu an als

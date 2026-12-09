@@ -74,11 +74,14 @@ in
         # uv nimmt immer sein eigenes Python (läuft über nix-ld), auch für venvs und `uv tool`
         UV_MANAGED_PYTHON = "1";
       };
-      home.sessionPath = [
-        "$HOME/.cargo/bin"
-        "$HOME/.npm-global/bin"
-        "$HOME/.local/bin" # pip install --user, uv tool / pipx, python3.x von uv
-      ];
+      # Ans ENDE des PATH, hinter die Systempfade (nicht über home.sessionPath, das setzt
+      # davor): Diese Ordner kann jedes Programm unter deinem Benutzer beschreiben. Stünden
+      # sie vorne, könnte Schadcode z. B. ein falsches ~/.local/bin/sudo ablegen und dein
+      # Passwort abgreifen. Gibt es einen Befehl auch im System, gilt der aus dem System.
+      #   ~/.local/bin: pip install --user, uv tool / pipx, python3.x von uv
+      home.sessionVariablesExtra = ''
+        export PATH="$PATH:$HOME/.cargo/bin:$HOME/.npm-global/bin:$HOME/.local/bin"
+      '';
 
       # direnv + nix-direnv: Abhängigkeiten pro Projekt (z. B. openssl für Rust-Crates)
       # über eine flake.nix/shell.nix im Projektordner + `.envrc` mit "use flake"

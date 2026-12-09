@@ -31,6 +31,18 @@
   # my.lockscreenGuard.enable = false;
   # Duress-Passwort: erst den Hash in secrets.yaml unter duress/password eintragen, dann:
   # my.lockscreenGuard.duress = true;
+  # Zusätzlich LUKS-Nuke: Das Duress-Passwort löscht vorher alle LUKS-Schlüsselplätze, die
+  # Platte ist danach für immer unlesbar (README → Sperrbildschirm-Wächter, erst lesen!):
+  # my.lockscreenGuard.nuke = true;
+
+  # Kamera und Mikrofon (Waybar-Symbol, README → Kamera & Mikrofon). Kamera nach dem Start
+  # nicht sperren, Mikrofon nach dem Anmelden stumm, ganz ausschalten:
+  # my.cameraMic.cameraOffAtBoot = false;
+  # my.cameraMic.micOffAtLogin = true;
+  # my.cameraMic.enable = false;
+
+  # Erinnerung an Updates beim Anmelden, wenn der Paketstand älter als 14 Tage ist
+  # (0 = nie): my.updateReminder.days = 14;
 
   # Vesktop und AyuGram laufen in einer Sandbox (README → Sandbox). Sie sehen vom Home nur
   # ~/Downloads und vom Netz nur das Internet; weitere Ordner, Webcam für Videoanrufe,
@@ -43,6 +55,11 @@
   # RAM-Verschlüsselung (AMD SME, README-Security.md → Kaltstart). Bleibt der Bildschirm
   # nach dem Start schwarz: im Bootmenü die vorherige Generation wählen, dann:
   # my.memoryEncryption.enable = false;
+
+  # DMA-Schutz über die IOMMU (README-Security.md → DMA). Zusätzlich schon beim Booten
+  # sperren (startet auf manchen Mainboards nicht), bzw. ganz aus:
+  # my.dmaProtection.earlyBoot = true;
+  # my.dmaProtection.enable = false;
 
   # Setzt scripts/hardware-config.sh aus der configuration.nix des Installers.
   # Danach NIE wieder ändern (steuert Datenformate, nicht die NixOS-Version).

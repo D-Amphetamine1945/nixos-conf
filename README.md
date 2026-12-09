@@ -9,9 +9,9 @@ Flake + Home Manager, nixpkgs-unstable.
 |---|---|
 | Desktop | Hyprland (Lua-Config), Plymouth (Passwortabfrage beim Booten), greetd + tuigreet, Waybar, Fuzzel, Mako, hyprlock, hypridle, hyprpaper, hyprpolkitagent, Power-Menü, Nachtlicht (hyprsunset) |
 | Apps | Brave, Mullvad Browser, KeePassXC, VeraCrypt, Signal, Element, Vesktop (Vencord), AyuGram, MEGAcmd, Claude Code, VS Code, OBS Studio, GNOME Text Editor (`$EDITOR`) |
-| Sicherheit | Secure Boot (lanzaboote), USBGuard, RAM-Verschlüsselung (AMD SME), LUKS-Schlüssel beim Ausschalten gelöscht, Ruhezustand (Hibernation) aus, gehärteter Kernel (`modules/hardening/kernel.nix`, `dmesg` nur mit sudo), Vesktop und AyuGram in einer [Sandbox](#sandbox-vesktop-ayugram), [Hyprland-Berechtigungen](#hyprland-berechtigungen) für Bildschirmaufnahmen, MAC-Randomisierung, Mullvad verbindet beim Booten, MEGAcmd-Dienste eingeschränkt. Hintergrund: [README-Security.md](README-Security.md) |
-| Spuren | Logs, Verläufe, `/tmp`, Swap und Vorschaubilder nur im RAM, Log-Archiv verschlüsselt zu MEGA, Notabschaltung (Tastenkürzel, USB bei gesperrtem Bildschirm, falsche Passwörter oder Duress-Passwort am Sperrbildschirm), automatisch sperren und herunterfahren |
-| Dateien & Medien | PCManFM, xarchiver (+ unrar), imv (Bilder), zathura (PDF), mpv |
+| Sicherheit | Secure Boot (lanzaboote), USBGuard, RAM-Verschlüsselung (AMD SME), IOMMU streng gegen DMA-Angriffe, LUKS-Schlüssel beim Ausschalten gelöscht, Ruhezustand (Hibernation) aus, gehärteter Kernel (`modules/hardening/kernel.nix`, `dmesg` nur mit sudo, kein io_uring), Vesktop und AyuGram in einer [Sandbox](#sandbox-vesktop-ayugram), [Hyprland-Berechtigungen](#hyprland-berechtigungen) für Bildschirmaufnahmen, [Kamera und Mikrofon](#kamera--mikrofon) per Klick sperren, MAC-Randomisierung und kein Rechnername per DHCP, Mullvad verbindet beim Booten, MEGAcmd-Dienste eingeschränkt, [Erinnerung an Updates](#alltag). Hintergrund: [README-Security.md](README-Security.md) |
+| Spuren | Logs, Verläufe, `/tmp`, Swap und Vorschaubilder nur im RAM, Log-Archiv verschlüsselt zu MEGA, Notabschaltung (Tastenkürzel, USB bei gesperrtem Bildschirm, falsche Passwörter oder Duress-Passwort am Sperrbildschirm, optional mit LUKS-Nuke), automatisch sperren und herunterfahren, Metadaten entfernen (mat2) |
+| Dateien & Medien | PCManFM (Favoriten: Downloads, Pictures, Videos, Documents, Projects, VirtualMachines), xarchiver (+ unrar), imv (Bilder), zathura (PDF), mpv, mat2 |
 | Terminal | Ghostty (Ersatz: foot), zsh + Starship, fzf, fzf-tab, eza, zoxide, bat, btop, htop, ripgrep, fd, git, gh, fastfetch (Alias `neofetch`) |
 | Entwicklung | Rust (cargo, rustc, clippy, rustfmt, rust-analyzer), Node.js + npm, TypeScript, tsx, nodemon, pnpm, ESLint, Prettier, Python + uv + ruff, direnv + nix-direnv, nix-ld |
 | Container | Docker rootless (Engine + CLI, compose, buildx) |
@@ -60,17 +60,19 @@ modules/                   System (NixOS), default.nix bindet alles ein
     usbguard.nix           USBGuard + Benachrichtigungen
     emergency.nix          Notabschaltung
     usb-lock-guard.nix     USB-Wächter
-    lockscreen-guard.nix   Sperrbildschirm-Wächter, Duress-Passwort
+    lockscreen-guard.nix   Sperrbildschirm-Wächter, Duress-Passwort, LUKS-Nuke
     sandbox.nix            Vesktop und AyuGram in einer Sandbox (+ sandbox/: Starter, Wayland-Kontext, Netz-Sperre)
+    camera-mic.nix         Kamera- und Mikrofon-Schalter (Waybar, `kamera`, `mikrofon`)
   hardening/
-    kernel.nix             Kernel: Adressen und dmesg verborgen, kein BPF für Benutzer, seltene Module gesperrt
-    memory.nix             Ruhezustand aus, ptrace, init_on_free, RAM-Verschlüsselung
+    kernel.nix             Kernel: Adressen und dmesg verborgen, kein BPF für Benutzer, kein io_uring, seltene Module gesperrt
+    memory.nix             Ruhezustand aus, ptrace, init_on_free, RAM-Verschlüsselung, IOMMU gegen DMA
     luks-wipe.nix          LUKS-Schlüssel beim Ausschalten löschen
     traces.nix             Logs, Verläufe, /tmp, Swap nur im RAM, keine Coredumps
   services/
     mega.nix               MEGA-Ordner für Backup und Log-Archiv, Einschränkungen der MEGAcmd-Dienste
     backup.nix             restic-Backup, Spiegel nach MEGA
     log-archive.nix        Logs beim Herunterfahren verschlüsselt zu MEGA
+    update-reminder.nix    Erinnerung beim Anmelden, wenn der Paketstand alt ist
   programs/
     apps.nix               Anwendungen
     brave.nix              Brave-Richtlinien + Erweiterungen
@@ -87,7 +89,8 @@ home/                      Benutzer (Home Manager)
   powermenu.nix            Power-Menü (Super+Escape)
   settings.nix             Einstellungen zum Klicken (Super+I), Netzwerk-Symbol im Tray
   dev.nix                  Rust, Node.js/TypeScript, Python, direnv
-  desktop-tools.nix        Launcher, Benachrichtigungen, Archive, Bilder, PDF, Standard-Apps
+  desktop-tools.nix        Launcher, Benachrichtigungen, Archive, Bilder, PDF, Standard-Apps, mat2
+  default.nix              Home-Manager-Einstieg, Favoriten in PCManFM
   gpg.nix                  GnuPG + Agent
   traces.nix               Vorschaubilder, "Zuletzt verwendet", KeePassXC-Zustand
   terminal.nix             Ghostty, Ersatz-Terminal foot, zsh, Starship-Prompt, fzf, eza, zoxide, fastfetch
@@ -190,11 +193,14 @@ Neuer Schalter: in `modules/features.nix` anlegen, im Modul mit `lib.mkIf` nutze
 |---|---|
 | `rebuild` | Config anwenden (`nh os switch`) |
 | `bash scripts/install.sh` | [Optionale Programme](#optionale-programme) an-/abschalten und anwenden |
-| `update` | Pakete aktualisieren (flake.lock) und anwenden |
+| `update` | Pakete aktualisieren (flake.lock) und anwenden. Ist der Paketstand älter als 14 Tage, erinnert eine Benachrichtigung beim Anmelden daran (`my.updateReminder.days`) |
 | `nh clean all` | Alte Generationen löschen (läuft auch automatisch) |
 | `sudo nixos-rebuild switch --rollback` | Vorherige Generation (alternativ im Bootmenü wählen: steht nur 1 s, beim Start eine Pfeiltaste drücken, dann bleibt es stehen) |
 | `fwupdmgr update` | Firmware-Updates |
 | `edit datei.txt` | Datei im Texteditor öffnen (auch `$EDITOR`; ohne Desktop: nano) |
+| `sudo dumpcap -i <interface> -w - \| wireshark -k -i -` | Netzverkehr in Wireshark mitschneiden. Dein Benutzer ist bewusst nicht in der Gruppe `wireshark`: Die erlaubt jedem Programm unter deinem Benutzer, allen Verkehr mitzulesen (`modules/tools/network.nix`) |
+| `kamera an\|aus`, `mikrofon an\|aus` | [Kamera & Mikrofon](#kamera--mikrofon), auch per Klick in der Waybar |
+| `mat2 datei.jpg` | Metadaten entfernen, legt `datei.cleaned.jpg` an (in PCManFM: Rechtsklick → „Metadaten entfernen“ bzw. „… anzeigen“) |
 
 In der Shell (zsh):
 
@@ -210,7 +216,12 @@ In der Shell (zsh):
 
 Waybar zeigt rechts in einer Kapsel CPU, RAM und die Belegung der Systemplatte (ab 80 % gelb, ab
 90 % rot). Ein Klick auf die Platte öffnet gdu: Was belegt wie viel Platz (Enter = Ordner öffnen,
-`d` = löschen, `q` = Ende). Die IP-Adresse steht im Tooltip des Netzwerk-Symbols.
+`d` = löschen, `q` = Ende). Die IP-Adresse steht im Tooltip des Netzwerk-Symbols. Kamera und
+Mikrofon: eigenes Symbol mit Menü, siehe [Kamera & Mikrofon](#kamera--mikrofon).
+
+PCManFM zeigt links als Favoriten Downloads, Pictures, Videos, Documents, Projects und
+VirtualMachines (fehlende Ordner werden angelegt, Liste in `home/default.nix`). Per Klick
+hinzugefügte Lesezeichen bleiben erhalten.
 
 Neben der Uhr steht das Wetter (Open-Meteo), Vorhersage für drei Tage im Tooltip. Der Ort steht
 verschlüsselt in `secrets.yaml` unter `weather/location` (`"Ort, Land"`), ändern mit `secrets`
@@ -272,15 +283,32 @@ kein Rückfall auf Klartext). In Netzen, die Port 853 blocken (manche Hotel-/Bah
 Login-Seite), gibt es dadurch kein DNS. Dann Mullvad verbinden. DNS vom Router wird ignoriert;
 lokale Namen stehen deshalb fest in `networking.hosts` (`modules/network/base.nix`),
 z. B. `fritz.box` → `192.168.178.1`.
-Ist Mullvad verbunden, nutzt das System Mullvads DNS. Brave nutzt zusätzlich
-Cloudflare per DNS-over-HTTPS.
+Ist Mullvad verbunden, nutzt das System Mullvads DNS. Brave nutzt kein eigenes
+DNS-over-HTTPS, sondern den DNS des Systems, also bei verbundenem Mullvad dessen DNS im Tunnel.
+Sonst sähe Cloudflare jede Domain, die du im Browser aufrufst.
 
 Prüfen: `resolvectl status` (Zeile `DNSOverTLS` bzw. `+DNSOverTLS`). Nach dem ersten
 Rebuild einmal **mit verbundenem Mullvad** testen, ob `dig example.com` antwortet.
 
+## Netzwerk-Kennungen
+
+Fremde Netze (Hotel, Uni, Café) sollen dich nicht wiedererkennen (`modules/network/base.nix`):
+
+- **MAC-Adresse:** im WLAN bei jeder Verbindung zufällig, am Kabel pro Netz fest, aber nie die echte.
+- **DHCP:** Der Rechnername geht nicht an den DHCP-Server. Die DHCP-Kennung folgt der zufälligen
+  MAC, bei IPv6 gibt es eine Kennung pro Netz statt einer für den ganzen Rechner.
+- **IPv6:** nach außen wechselnde Adressen (Privacy Extensions).
+
+Gilt für alle Verbindungen, die diese Werte nicht selbst festlegen. Prüfen, ob beim Verbinden
+noch ein Name mitgeht: `sudo tcpdump -ni any -vv port 67 or port 68 | grep -i hostname`, dann
+WLAN trennen und neu verbinden. Es darf nichts erscheinen.
+
 ## Entwicklung
 
 - `cargo install …` landet in `~/.cargo/bin`, `npm install -g …` in `~/.npm-global` (beides im PATH).
+  Diese Ordner und `~/.local/bin` stehen am **Ende** des PATH: Jedes Programm unter deinem
+  Benutzer kann dort Dateien ablegen, vorne könnte z. B. ein falsches `sudo` dein Passwort
+  abgreifen. Gibt es einen Befehl auch im System, gilt deshalb der aus dem System.
 - Python: `python`, `pip`, `python -m venv` und `pip install --user` funktionieren wie gewohnt,
   auch Pakete mit kompilierten Teilen (numpy, pandas, torch …). Dahinter steckt das Python von uv,
   das über nix-ld läuft; beim ersten Aufruf lädt uv es herunter. Andere Version:
@@ -483,6 +511,38 @@ sperren. Dasselbe geht über `~/.config/hypr/monitors.lua`, die beim Anmelden mi
 Vesktop und AyuGram in der [Sandbox](#sandbox-vesktop-ayugram) erreichen weder `hyprctl` noch die
 Aufnahme-Schnittstellen.
 
+## Kamera & Mikrofon
+
+In der Waybar zeigt ein Symbol Kamera und Mikrofon (`modules/security/camera-mic.nix`). Ein
+Klick öffnet ein Menü zum Ein- und Ausschalten, im Terminal geht dasselbe mit `kamera an|aus`
+und `mikrofon an|aus`.
+
+| Farbe | Bedeutung |
+|---|---|
+| grün | beides aus |
+| gelb | mindestens eins an |
+| rot | gerade in Benutzung (welches Programm: Tooltip) |
+
+- **Kamera, hart:** Aus heißt, USBGuard sperrt jede Webcam als ganzes Gerät, auch ihr
+  eingebautes Mikrofon. Für den Kernel ist sie dann nicht mehr da, kein Programm kommt heran.
+  **Nach jedem Start ist sie aus.** Ausschalten geht ohne Passwort, Einschalten fragt danach:
+  Schadcode unter deinem Benutzer kann sie so nicht heimlich einschalten. Als Kamera gilt jedes
+  USB-Gerät mit Video-Schnittstelle, also auch HDMI-Capture-Karten. Einschalten gibt nur frei,
+  was der Schalter selbst gesperrt hat: Ein unbekanntes Gerät, das USBGuard blockiert, bleibt
+  blockiert ([USBGuard](#usbguard)).
+- **Mikrofon, weich:** Aus heißt, alle Eingänge in PipeWire sind stumm, auch später angesteckte.
+  Ein Dienst im Hintergrund (`mic-guard`) hält sie stumm, die Mikrofon-Taste der Tastatur hebt
+  das nicht auf. Ein Programm unter deinem Benutzer könnte es aber: Ein Mikrofon am Onboard-Sound
+  lässt sich nicht hart abschalten, ohne auch den Ton abzuschalten. Hart aus heißt: USB-Mikrofon
+  abziehen bzw. Headset-Stecker raus. Nach dem Anmelden ist das Mikrofon an.
+- **Einstellen** in `hosts/desktop/default.nix`: Kamera nach dem Start an
+  (`my.cameraMic.cameraOffAtBoot = false;`), Mikrofon nach dem Anmelden stumm
+  (`my.cameraMic.micOffAtLogin = true;`), ganz aus (`my.cameraMic.enable = false;`).
+
+Beim Sperren der Kamera meldet USBGuard „blockiert“, das ist gewollt. „In Benutzung“ erkennt
+bei der Kamera Programme, die sie direkt öffnen (Browser, Signal, Discord), beim Mikrofon jede
+Aufnahme über PipeWire. Nutzt ein Programm die Kamera über PipeWire, erscheint es dort nicht.
+
 ## Spuren & Notfall
 
 Was auf der Platte liegt, kann lesen, wer das LUKS-Passwort hat oder den laufenden Rechner in
@@ -517,6 +577,11 @@ stehen, aber verschlüsselt wie alles außer der Boot-Partition.
 **Sperren und Herunterfahren** (`home/hyprland/default.nix`): nach 5 min ohne Eingabe sperren,
 nach 5,5 min Bildschirm aus, nach 60 min herunterfahren (normal, mit Log-Archiv). Ein Programm,
 das den Rechner wach hält (z. B. ein Video), hält auch das auf.
+
+**Metadaten in geteilten Dateien:** Fotos, PDFs, Office-Dokumente, Audio und Video verraten oft
+Kamera, GPS-Position, Autor oder Software. Vor dem Teilen in PCManFM Rechtsklick →
+„Metadaten entfernen“: Daneben entsteht eine bereinigte Kopie (`bild.cleaned.jpg`), das Original
+bleibt. „Metadaten anzeigen“ zeigt, was drinsteht. Im Terminal: `mat2 datei`, `mat2 --show datei`.
 
 ### Log-Archiv
 
@@ -594,7 +659,8 @@ Bei gesperrtem Bildschirm (`modules/security/lockscreen-guard.nix`):
   Entsperren beginnt die nächste Sperre wieder bei 0. Leere Eingaben zählen nicht.
 - **Duress-Passwort** (optional): ein zweites Passwort, das nicht entsperrt, sondern sofort
   ausschaltet. Für den Fall, dass dich jemand zwingt, den Rechner zu entsperren. hyprlock meldet
-  ein falsches Passwort, Sekunden später ist der Rechner aus.
+  ein falsches Passwort, Sekunden später ist der Rechner aus. Optional löscht es vorher die
+  LUKS-Schlüssel ([LUKS-Nuke](#luks-nuke)).
 
 Das richtige Passwort entsperrt immer, auch nach Fehlversuchen. Nicht gezählt werden falsche
 Passwörter, solange der Bildschirm nicht gesperrt ist (`sudo`, Login nach dem Start).
@@ -608,9 +674,36 @@ Passwörter, solange der Bildschirm nicht gesperrt ist (`sudo`, Login nach dem S
 3. In `hosts/desktop/default.nix` `my.lockscreenGuard.duress = true;` setzen, dann `rebuild`.
 4. Testen: alles speichern, `Super + L`, Duress-Passwort eingeben. Der Rechner muss ausgehen.
 
+Geprüft wird das Duress-Passwort von einem root-Dienst (`duress-check`), nur root kann seinen
+Hash lesen. Jedes falsche Passwort bei gesperrtem Bildschirm braucht dadurch gut eine Sekunde
+länger. Das bremst Schadcode, der das Duress-Passwort erraten will. Nach 50 Prüfungen seit dem
+Start (10 × `maxAttempts`) geht der Rechner aus, ohne Nuke.
+
 **Einstellen** in `hosts/desktop/default.nix`: Anzahl mit `my.lockscreenGuard.maxAttempts = 3;`,
 abschalten mit `my.lockscreenGuard.enable = false;`. Wie beim USB-Wächter lässt sich hinterher
 nicht sehen, ob er ausgelöst hat.
+
+#### LUKS-Nuke
+
+Mit `my.lockscreenGuard.nuke = true;` löscht das Duress-Passwort vor dem Abschalten alle
+Schlüsselplätze jedes offenen LUKS-Geräts (`cryptsetup luksErase`). Danach lässt sich die Platte
+**nie wieder entschlüsseln, auch nicht mit dem richtigen Passwort**. Erhalten bleibt nur, was
+woanders liegt, z. B. das [Backup](#backup) bei MEGA.
+
+- **Nur in einer VM mit Snapshot testen.** Auf dem echten Rechner ist ein Test das Ende der Daten.
+- Das Duress-Passwort darf nicht leicht zu erraten sein (nicht `1234`): Wer es trifft, löscht
+  deine Platte.
+- Es greift nur am **laufenden, gesperrten** Rechner (hyprlock und Text-Konsolen). Bei der
+  Passwortabfrage beim Booten gibt es keinen Nuke. Wer die ausgeschaltete Platte kopiert und dich
+  dann nach dem Passwort fragt, tippt es in seine eigene Software.
+- **SSD:** Der Controller verteilt Schreibzugriffe und kann alte Kopien des Headers im Flash
+  behalten. Ein Labor, das die Speicherchips direkt ausliest, könnte damit und mit dem echten
+  Passwort wieder an die Daten kommen.
+- **Header-Backup** (optional): `sudo cryptsetup luksHeaderBackup /dev/<partition> --header-backup-file header.img`,
+  getrennt vom Rechner aufbewahren. Damit und mit dem Passwort lässt sich die Platte nach einem
+  Nuke wiederherstellen (`luksHeaderRestore`). Wer das Backup findet, braucht dann nur noch dein
+  Passwort.
+- Je nach Land und Lage kann es rechtliche Folgen haben, unter Zwang Daten zu vernichten.
 
 ## VMs
 

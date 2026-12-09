@@ -162,7 +162,9 @@ in
       splash = false;
       wallpaper = [
         {
-          monitor = ""; # alle Monitore
+          # alle Monitore. Nicht leer lassen: hyprpaper (0.8) übersieht den Eintrag dann und
+          # zeigt nichts an ("Monitor … has no target")
+          monitor = "*";
           path = "${wallpapers.desktop}"; # Ordner
           fit_mode = "cover";
           timeout = 1800; # alle 30 min ein anderes

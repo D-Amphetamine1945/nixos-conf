@@ -1,5 +1,40 @@
 # Benutzer-Konfiguration (Home Manager)
-{ username, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  username,
+  ...
+}:
+let
+  # Favoriten in der Seitenleiste von PCManFM (und in GTK-Dateidialogen), in dieser Reihenfolge.
+  # Fehlende Ordner werden angelegt.
+  favorites = map (d: "${config.home.homeDirectory}/${d}") [
+    "Downloads"
+    "Pictures"
+    "Videos"
+    "Documents"
+    "Projects"
+    "VirtualMachines"
+  ];
+
+  # Ergänzt die GTK-Lesezeichen nur, statt die Datei zu ersetzen: Was du in PCManFM per Klick
+  # hinzufügst, bleibt erhalten. Ein entferntes Favorit kommt beim nächsten `rebuild` wieder.
+  ensureFavorites = pkgs.writeShellScript "ensure-favorites" ''
+    export PATH=${
+      lib.makeBinPath [
+        pkgs.coreutils
+        pkgs.gnugrep
+      ]
+    }
+    f=${config.xdg.configHome}/gtk-3.0/bookmarks
+    mkdir -p ${lib.escapeShellArgs favorites} "$(dirname "$f")"
+    touch "$f"
+    for d in ${lib.escapeShellArgs favorites}; do
+      grep -q "^file://$d\( \|$\)" "$f" || echo "file://$d" >> "$f"
+    done
+  '';
+in
 {
   imports = [
     ./hyprland
@@ -36,4 +71,9 @@
     enable = true;
     createDirectories = true;
   };
+
+  # Favoriten (oben): nach den Standardordnern anlegen und als Lesezeichen eintragen
+  home.activation.fileManagerFavorites = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    run ${ensureFavorites}
+  '';
 }

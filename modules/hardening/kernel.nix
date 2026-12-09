@@ -19,6 +19,14 @@
     "kernel.unprivileged_bpf_disabled" = 1;
     "net.core.bpf_jit_harden" = 2; # BPF-Code im Speicher schwerer als Sprungbrett nutzbar
 
+    # ── io_uring ────────────────────────────────────────────────────────
+    # Schnittstelle für schnelle asynchrone Ein-/Ausgabe. War 2022–2024 eine der häufigsten
+    # Quellen für Root-Lücken; Google hat sie deshalb auf ChromeOS und den eigenen Servern
+    # abgeschaltet und auf Android eingeschränkt. Auf dem Desktop braucht sie kaum etwas.
+    # Meldet ein Programm deshalb einen Fehler (QEMU mit aio=io_uring, manche Datenbanken):
+    # hier 0 setzen.
+    "kernel.io_uring_disabled" = 2;
+
     # ── Terminal ────────────────────────────────────────────────────────
     # Ein Programm darf keine Tastatureingaben in dein Terminal schieben (TIOCSTI), die die
     # Shell nach seinem Ende ausführt.

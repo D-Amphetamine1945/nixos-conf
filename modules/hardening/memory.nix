@@ -1,10 +1,18 @@
 # Arbeitsspeicher schützen: kein Ruhezustand (Hibernation), ptrace eingeschränkt, freigegebener
-# Speicher wird überschrieben, RAM-Verschlüsselung (AMD SME).
+# Speicher wird überschrieben, RAM-Verschlüsselung (AMD SME), IOMMU streng gegen DMA-Angriffe.
 # Hintergrund zu den Angriffen (Kaltstart, DMA): README-Security.md
 { config, lib, ... }:
 {
-  options.my.memoryEncryption.enable = lib.mkEnableOption "RAM-Verschlüsselung mit AMD SME (Kernel-Parameter mem_encrypt=on)" // {
-    default = true;
+  options.my = {
+    memoryEncryption.enable = lib.mkEnableOption "RAM-Verschlüsselung mit AMD SME (Kernel-Parameter mem_encrypt=on)" // {
+      default = true;
+    };
+    dmaProtection = {
+      enable = lib.mkEnableOption "IOMMU streng nutzen: Geräte bekommen nur den Speicher, den der Kernel ihnen zuteilt (README-Security.md → DMA)" // {
+        default = true;
+      };
+      earlyBoot = lib.mkEnableOption "DMA auch beim Booten sperren, bevor die IOMMU läuft (efi=disable_early_pci_dma). Manche Mainboards starten damit nicht";
+    };
   };
 
   config = {
@@ -39,6 +47,19 @@
     # nur unlesbare Daten (Kaltstart-Angriff), auch der zram-Swap. Muss zusätzlich im BIOS
     # an sein. Auf Intel-CPUs wirkungslos, dort heißt es TME und ist eine reine
     # BIOS-Einstellung. Einrichten, prüfen, Probleme: README-Security.md → Kaltstart
-    ++ lib.optional config.my.memoryEncryption.enable "mem_encrypt=on";
+    ++ lib.optional config.my.memoryEncryption.enable "mem_encrypt=on"
+    # IOMMU gegen DMA-Angriffe (Thunderbolt/USB4, PCIe): Ein Gerät sieht nur den Speicher, den
+    # der Kernel ihm für seine Arbeit zuteilt, nicht den ganzen RAM. Muss im BIOS an sein
+    # (AMD: „IOMMU“/„AMD-Vi“, Intel: „VT-d“), sonst wirken die Parameter nicht.
+    # Kostet bei sehr schnellen SSDs und Netzwerkkarten etwas Leistung (iommu.strict).
+    ++ lib.optionals config.my.dmaProtection.enable [
+      "intel_iommu=on" # Intel: IOMMU einschalten (AMD: an, sobald im BIOS aktiv)
+      "iommu=force" # IOMMU immer nutzen
+      "iommu.passthrough=0" # kein Gerät bekommt ungefilterten Zugriff
+      "iommu.strict=1" # Freigaben sofort zurücknehmen, nicht gesammelt später
+    ]
+    # Auch während des Bootens, bevor die IOMMU läuft. Startet der Rechner damit nicht: im
+    # Bootmenü die vorherige Generation wählen und wieder ausschalten.
+    ++ lib.optional config.my.dmaProtection.earlyBoot "efi=disable_early_pci_dma";
   };
 }

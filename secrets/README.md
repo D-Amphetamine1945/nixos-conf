@@ -188,10 +188,9 @@ openssl passwd -6         # Windows (Git Bash)
 ```
 
 Erst eintragen, dann in `hosts/desktop/default.nix` `my.lockscreenGuard.duress = true;` setzen
-und `rebuild`. Ohne den Eintrag fehlt sops-nix der Wert. Anders als die übrigen Secrets ist
-dieser Hash für deinen Benutzer lesbar, weil hyprlock als dein Benutzer prüft. Ein Programm
-unter deinem Konto erfährt daraus nur, dass es ein Duress-Passwort gibt, und könnte höchstens
-versuchen, es offline zu erraten. Deshalb kein kurzes Passwort nehmen.
+und `rebuild`. Ohne den Eintrag fehlt sops-nix der Wert. Den Hash kann nur root lesen: Die
+Eingabe am Sperrbildschirm prüft ein root-Dienst. Trotzdem kein kurzes Passwort nehmen, erst
+recht nicht mit LUKS-Nuke (`my.lockscreenGuard.nuke`): Wer es errät, löscht die Platte.
 
 ## Notfall
 
