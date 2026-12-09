@@ -48,7 +48,12 @@ luks_parts=()
 while read -r dev type; do
   [ "$type" = crypt ] || continue
   name=${dev##*/}
-  part=$(lsblk -ndpo PKNAME "$dev")
+  # Partition unter der LUKS-Schicht (z. B. /dev/sda2) = einziger "slave" des dm-Geräts.
+  # Nicht `lsblk -d -o PKNAME`: Mit -d löst lsblk keine Abhängigkeiten auf, PKNAME bleibt
+  # bei dm-Geräten leer.
+  slaves=(/sys/class/block/"$(lsblk -ndo KNAME "$dev")"/slaves/*)
+  [ -e "${slaves[0]}" ] || die "Partition unter $dev nicht gefunden."
+  part=/dev/${slaves[0]##*/}
   uuid=$(lsblk -ndo UUID "$part")
   [ -n "$uuid" ] || die "UUID der LUKS-Partition $part nicht gefunden."
   luks_parts+=("$part")
