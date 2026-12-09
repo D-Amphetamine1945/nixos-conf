@@ -9,7 +9,8 @@ Flake + Home Manager, nixpkgs-unstable.
 |---|---|
 | Desktop | Hyprland (Lua-Config), greetd + tuigreet, Waybar, Fuzzel, Mako, hyprlock, hypridle, hyprpaper, hyprpolkitagent, Power-Menü, Nachtlicht (hyprsunset) |
 | Apps | Brave, Mullvad Browser, KeePassXC, VeraCrypt, Signal, Element, Vesktop (Vencord), AyuGram, MEGAcmd, Claude Code, VS Code, Notion (Web-App), OBS Studio, GNOME Text Editor (`$EDITOR`) |
-| Sicherheit | USBGuard, Ruhezustand (Hibernation) aus, MAC-Randomisierung, Mullvad verbindet beim Booten |
+| Sicherheit | Secure Boot (lanzaboote), USBGuard, Ruhezustand (Hibernation) aus, MAC-Randomisierung, Mullvad verbindet beim Booten |
+| Spuren | Logs, Verläufe, `/tmp`, Swap und Vorschaubilder nur im RAM, Log-Archiv verschlüsselt zu MEGA, Notabschaltung (Tastenkürzel, USB bei gesperrtem Bildschirm), automatisch sperren und herunterfahren |
 | Dateien & Medien | PCManFM, xarchiver (+ unrar), imv (Bilder), zathura (PDF), mpv |
 | Terminal | Ghostty, zsh + Starship, bat, btop, htop, ripgrep, fd, git, gh, fastfetch (Alias `neofetch`) |
 | Entwicklung | Rust (cargo, rustc, clippy, rustfmt, rust-analyzer), Node.js + npm, TypeScript, tsx, nodemon, pnpm, ESLint, Prettier, Python + uv + ruff, direnv + nix-direnv, nix-ld |
@@ -40,7 +41,10 @@ modules/                   System (NixOS)
   yubikey.nix              YubiKey (pcscd, udev, Tools)
   secrets.nix              sops-nix – hier Secrets deklarieren
   backup.nix               restic-Backup (Ziel: my.backup in hosts/desktop)
-  security.nix             USBGuard, Ruhezustand aus
+  security.nix             USBGuard, Ruhezustand aus, Kernel-Härtung, Notabschaltung, USB-Wächter
+  secureboot.nix           Secure Boot (lanzaboote)
+  traces.nix               Logs, Verläufe, /tmp, Swap nur im RAM, keine Coredumps
+  log-archive.nix          Logs beim Herunterfahren verschlüsselt zu MEGA
   notion.nix               Notion als App-Fenster (ungoogled-chromium)
 home/                      Benutzer (Home Manager)
   hyprland/hyprland.lua    Hyprland-Config (Tastenkürzel, Monitore, Regeln)
@@ -50,6 +54,7 @@ home/                      Benutzer (Home Manager)
   dev.nix                  Rust, Node.js/TypeScript, Python, direnv
   desktop-tools.nix        Launcher, Benachrichtigungen, Archive, Bilder, PDF, Standard-Apps
   gpg.nix                  GnuPG + Agent
+  traces.nix               Vorschaubilder, "Zuletzt verwendet", KeePassXC-Zustand
   waybar.nix, theme.nix, terminal.nix, vscode.nix, …
 secrets/                   verschlüsselte Secrets (siehe secrets/README.md)
 ```
@@ -67,6 +72,9 @@ secrets/                   verschlüsselte Secrets (siehe secrets/README.md)
    - Benutzername = `username` aus `flake.nix`
    - Desktop: **„No desktop“**
    - Partitionen: „Festplatte löschen“ + **„System verschlüsseln“** (Full-Disk-Encryption, LUKS)
+     und **„Kein Swap“**. Swap übernimmt zram im RAM (siehe [Spuren & Notfall](#spuren--notfall));
+     verschlüsselter Swap auf der Platte bräuchte einen Schlüssel, der unverschlüsselt auf der
+     Boot-Partition läge.
 2. Nach dem Neustart das Repo holen:
    ```sh
    nix-shell -p git
@@ -82,11 +90,12 @@ secrets/                   verschlüsselte Secrets (siehe secrets/README.md)
      ```sh
      grep -nE 'luks|initrd|efiSysMountPoint' /etc/nixos/configuration.nix
      ```
-     Alle Treffer, die nicht schon in `hosts/desktop/hardware-configuration.nix` stehen,
-     dort ans Ende (vor die letzte `}`) kopieren. Typisch sind
-     `boot.initrd.luks.devices."luks-…"` (z. B. für verschlüsselten Swap),
-     `boot.initrd.secrets` (Keyfile) und ggf. `boot.loader.efi.efiSysMountPoint`.
-     Fehlen sie, fragt das System beim Booten nicht nach dem Passwort oder findet den Swap nicht.
+     Treffer, die nicht schon in `hosts/desktop/hardware-configuration.nix` stehen, dort ans
+     Ende (vor die letzte `}`) kopieren: `boot.initrd.luks.devices."luks-…"` der
+     Systempartition und ggf. `boot.loader.efi.efiSysMountPoint`. Fehlen sie, fragt das System
+     beim Booten nicht nach dem Passwort.
+     **Nicht** kopieren: `boot.initrd.secrets` (Keyfile) und alles zu Swap. Der Build bricht
+     sonst mit einer Erklärung ab (`modules/traces.nix`).
    - `system.stateVersion` aus `/etc/nixos/configuration.nix` in `hosts/desktop/default.nix` übernehmen.
 4. **Wichtig für Flakes:** neue Dateien müssen in Git bekannt sein:
    ```sh
@@ -97,8 +106,10 @@ secrets/                   verschlüsselte Secrets (siehe secrets/README.md)
    sudo nixos-rebuild switch --flake .#nixbox \
      --option experimental-features "nix-command flakes"
    ```
+   Der erste Build dauert ein paar Minuten länger: lanzaboote (Secure Boot) wird kompiliert.
 6. Neustarten → Login über tuigreet → Hyprland startet.
 7. **USBGuard-Regeln erzeugen**, solange alle eigenen USB-Geräte stecken (siehe [USBGuard](#usbguard)).
+8. **Secure Boot einschalten** (siehe [Secure Boot](#secure-boot)).
 
 ## Alltag
 
@@ -128,6 +139,7 @@ secrets/                   verschlüsselte Secrets (siehe secrets/README.md)
 | `Super + Druck` | Screenshot Bereich → `~/Pictures/Screenshots` |
 | `Super + Escape` | Power-Menü: Sperren, Abmelden, Bereitschaft, Neustart, Herunterfahren (auch ⏻ in der Waybar) |
 | `Super + Shift + E` | Hyprland beenden |
+| `Super + Strg + Alt + Escape` | **Notabschaltung**: sofort aus, auch auf dem Sperrbildschirm (siehe [Spuren & Notfall](#spuren--notfall)) |
 
 ## Einmalig von Hand
 
@@ -179,8 +191,9 @@ Rebuild einmal **mit verbundenem Mullvad** testen, ob `dig example.com` antworte
 
 ## Secrets
 
-Passwörter, Schlüssel und Tokens verschlüsselt im Repo (sops + age). Drei Schlüssel:
-Recovery (nur in KeePassXC), YubiKey (zum Bearbeiten) und ein eigener Host-Schlüssel (zum Booten).
+Passwörter, Schlüssel und Tokens verschlüsselt im Repo (sops + age). Schlüssel: Recovery (nur in
+KeePassXC), YubiKey (zum Bearbeiten), DEV (Windows-PC) und ein eigener Host-Schlüssel (zum Booten).
+Dazu kommt der Log-Schlüssel, der nur das [Log-Archiv](#log-archiv) verschlüsselt.
 Einrichtung und Beispiele in [secrets/README.md](secrets/README.md), deklariert werden sie in
 `modules/secrets.nix`. Bearbeiten unter NixOS: `secrets` (YubiKey berühren).
 
@@ -241,6 +254,128 @@ Neustart nicht durch.
 
 Wenn ein Gerät nicht reagiert: `usbguard list-devices`, steht es auf `block`, mit `allow-device`
 freigeben.
+
+## Secure Boot
+
+Mit Secure Boot startet die Firmware nur Bootloader und Kernel, die mit deinem eigenen Schlüssel
+signiert sind (`modules/secureboot.nix`, lanzaboote). Ohne könnte jemand mit kurzem Zugriff den
+Kernel auf der unverschlüsselten Boot-Partition austauschen und beim nächsten Start dein
+LUKS-Passwort mitlesen.
+
+Einrichtung nach der Installation (einmalig):
+
+1. Prüfen, ob die Schlüssel erzeugt und vorbereitet sind:
+   ```sh
+   sudo sbctl status              # "Installed: ✓ sbctl is installed"
+   sudo ls /boot/loader/keys/auto # PK.auth  KEK.auth  db.auth
+   ```
+   Fehlt etwas: `systemctl status generate-sb-keys prepare-sb-auto-enroll`.
+2. Neustarten und ins BIOS/UEFI (meist `Entf` oder `F2`). Unter Secure Boot den **Setup Mode**
+   herstellen. Der Punkt heißt je nach Hersteller auch „Reset to Setup Mode“, „Clear Secure Boot
+   Keys“ oder „Delete all Secure Boot Variables“. Secure Boot selbst auf **Enabled**. Speichern.
+3. Beim nächsten Start trägt systemd-boot deine Schlüssel und die von Microsoft in die Firmware
+   ein und startet neu. Die Microsoft-Schlüssel braucht die Firmware mancher Grafikkarten und
+   Mainboards, sonst bleibt der Bildschirm schwarz.
+4. Prüfen: `bootctl status` zeigt `Secure Boot: enabled (user)`.
+5. **BIOS-Passwort setzen.** Sonst kann jeder Secure Boot im BIOS einfach wieder ausschalten.
+
+Startet danach nichts mehr: im BIOS Secure Boot ausschalten, dann startet der Rechner wie vorher.
+Die Schlüssel liegen in `/var/lib/sbctl` auf der verschlüsselten Platte. Nach einer
+Neuinstallation entstehen neue, dann die Schritte 2–4 wiederholen.
+
+## Spuren & Notfall
+
+Was auf der Platte liegt, kann lesen, wer das LUKS-Passwort hat oder den laufenden Rechner in
+die Hände bekommt. Deshalb landet dort möglichst wenig (`modules/traces.nix`, `home/traces.nix`).
+
+**Nur im RAM**, beim Herunterfahren weg:
+
+| Was | Wo |
+|---|---|
+| Systemlogs (Journal), Login-Zeiten | `/run/log/journal`, `/var/log` und `/var/lib/lastlog` (tmpfs) |
+| Verläufe von zsh, bash, Python, less, Node | `/run/session-history/<benutzer>/`, gemeinsam für alle Terminals |
+| `/tmp` | tmpfs (Nix baut in `/var/tmp`, sonst wäre der RAM schnell voll) |
+| Swap | zram: komprimiert im RAM. Swap auf der Platte ist abgeschaltet |
+| Vorschaubilder, KeePassXC-Zustand, Entwürfe des Texteditors | `/run/user/<id>/`, verlinkt aus `~/.cache` und `~/.local` |
+
+**Gar nicht gespeichert:**
+
+- Coredumps (Absturzabbilder mit dem Speicherinhalt des Programms).
+- „Zuletzt verwendet“ in GTK-Programmen (Dateidialoge, PCManFM, Texteditor).
+- Verlauf und Lesezeichen in zathura.
+- In VS Code die Local History und Hot Exit. Ungespeicherte Änderungen: VS Code fragt beim
+  Schließen, ob du speichern willst.
+- Zugriffszeiten von Dateien (`noatime`).
+- KeePassXC merkt sich keine Datenbanken und Schlüsseldateien. Es sperrt mit dem Bildschirm und
+  nach 5 min, kopierte Passwörter verschwinden nach 10 s aus der Zwischenablage.
+
+Was vor der Umstellung schon auf der Platte lag (Logs, `~/.zsh_history` …), wird beim nächsten
+Start bzw. Login gelöscht. Auf einer SSD können gelöschte Daten noch eine Weile in freien Blöcken
+stehen, aber verschlüsselt wie alles außer der Boot-Partition.
+
+**Sperren und Herunterfahren** (`home/hyprland/default.nix`): nach 5 min ohne Eingabe sperren,
+nach 5,5 min Bildschirm aus, nach 60 min herunterfahren (normal, mit Log-Archiv). Ein Programm,
+das den Rechner wach hält (z. B. ein Video), hält auch das auf.
+
+### Log-Archiv
+
+Bei jedem normalen Herunterfahren und Neustart (`modules/log-archive.nix`) werden gesammelt:
+Login-Zeiten (auch `sudo`), WLAN-Verbindungen, USB-Ereignisse und die Verläufe aus
+`/run/session-history`. Das Ganze wird komprimiert (meist wenige KB), mit dem Log-Schlüssel
+(`&logs` in `.sops.yaml`) verschlüsselt und nach MEGA in `/Logs/<hostname>/` hochgeladen.
+Voraussetzung: `mega/session` in `secrets.yaml`.
+
+- Klappt der Upload nicht (offline, Mullvad getrennt), bleibt die verschlüsselte Datei in
+  `/var/lib/log-archive/outbox` und geht beim nächsten Herunterfahren mit.
+- Das Herunterfahren dauert dadurch etwas länger. Im schlechtesten Fall, wenn MEGA nicht
+  erreichbar ist, bis zu 2,5 Minuten.
+- Notabschaltung und USB-Wächter überspringen das Archiv.
+
+Lesen, z. B. unter NixOS. Den privaten Log-Schlüssel (`AGE-SECRET-KEY-PQ-1…`) aus KeePassXC
+einfügen, er bleibt unsichtbar und landet nicht in einer Datei:
+
+```sh
+mega-get /Logs/nixbox/2026-12-09_22-15-03.tar.zst.age .
+read -rs K    # Schlüssel einfügen, Enter
+mkdir logs && age -d -i <(echo "$K") 2026-12-09_22-15-03.tar.zst.age | tar --zstd -xf - -C logs
+unset K
+```
+
+Darin: `info.txt` (Start/Ende), `logins.log`, `wifi.log`, `usb.log` und `history/`.
+
+### Notabschaltung
+
+`Super + Strg + Alt + Escape` (geht auch auf dem Sperrbildschirm) oder der USB-Wächter: Der
+Rechner geht sofort aus. Alle Programme werden beendet, die Platten ausgehängt und die
+LUKS-Schlüssel aus dem RAM gelöscht. Das dauert wenige Sekunden. Ungespeichertes geht verloren,
+das Log-Archiv entfällt.
+
+**RAM:** Der Kernel überschreibt jeden freigegebenen Speicher sofort mit Nullen
+(`init_on_free=1`). Beim Herunterfahren wird der Speicher aller Programme frei, Passwort-Datenbank,
+Browser-Inhalte und Schlüssel sind danach also weg. Ganz leer ist der RAM trotzdem nicht: Was der
+Kernel bis zum Schluss selbst hält, bleibt bis zum Stromverlust stehen. RAM-Bausteine halten
+ihren Inhalt nach dem Ausschalten noch Sekunden bis Minuten. Wer sie in dieser Zeit mit
+Spezialwerkzeug ausliest (Cold-Boot-Angriff), findet Reste.
+
+### USB-Wächter
+
+Wird bei gesperrtem Bildschirm ein USB-Gerät angesteckt oder abgezogen: Notabschaltung
+(`modules/security.nix`). Das richtet sich gegen Zugriff auf den laufenden Rechner, z. B. mit
+einem Maus-Jiggler, der ihn wach hält, oder mit Forensik-Hardware. Das gilt auch für Geräte,
+die USBGuard blockiert.
+
+- **Vor dem Ein- oder Ausstecken entsperren:** Handy zum Laden, Backup-Platte, YubiKey.
+- **Bereitschaft:** Beim Aufwachen melden sich alle Geräte neu an. Das zählt nicht, solange es
+  dieselben Geräte am selben Anschluss sind wie vor dem Einschlafen. Ein neues Gerät löst auch
+  dann aus.
+- **Monitor mit USB-Hub** (Tastatur oder Maus am Monitor): Manche Monitore schalten den Hub ab,
+  wenn der Bildschirm ausgeht, 5,5 min nach dem Sperren. Das löst die Notabschaltung aus.
+  Testen: alles speichern, `Super + L`, 6 min warten.
+- **Abschalten** bei Fehlalarmen: `my.usbLockGuard.enable = false;` in
+  `hosts/desktop/default.nix`.
+
+Ob der Wächter ausgelöst hat, lässt sich hinterher nicht sehen: Die Meldung steht nur im
+Journal, und das ist nach der Notabschaltung weg.
 
 ## VMs
 

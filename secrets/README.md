@@ -13,6 +13,7 @@ im Klartext in deinem Home-Verzeichnis. Ausnahme ist der `dev`-Schlüssel auf de
 | `dev` | Secrets am Windows-PC bearbeiten, ohne YubiKey | **im Klartext** in `%APPDATA%\sops\age\keys.txt` |
 | `yubikey` | Secrets bearbeiten (`secrets`) | auf dem YubiKey (verlangt Berührung) |
 | `nixbox` | beim Booten entschlüsseln | in `/var/lib/sops-nix/key.txt`, nur root kann ihn lesen |
+| `logs` | **kein sops-Schlüssel**: verschlüsselt nur das Log-Archiv (README → Log-Archiv) | **nur** in KeePassXC, nie als Datei |
 
 > Das Repo ist öffentlich. Wer einen der privaten Schlüssel bekommt, kann alle Secrets lesen,
 > auch alte Versionen aus der Git-Historie. Unter NixOS kommt ein Prozess mit deinen

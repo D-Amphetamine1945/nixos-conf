@@ -1,5 +1,10 @@
 # Terminal & Shell: Ghostty, zsh, Starship, bat, btop
-{ lib, palette, ... }:
+{
+  lib,
+  palette,
+  username,
+  ...
+}:
 let
   c = palette;
   h = hex: "#${hex}";
@@ -35,6 +40,9 @@ in
     autosuggestion.enable = true;
     syntaxHighlighting.enable = true;
     history = {
+      # Nur im RAM, gilt bis zum Herunterfahren; dann verschlüsselt ins Log-Archiv
+      # (modules/traces.nix, modules/log-archive.nix)
+      path = "/run/session-history/${username}/zsh_history";
       size = 50000;
       save = 50000;
       ignoreDups = true;

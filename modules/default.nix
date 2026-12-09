@@ -14,6 +14,9 @@
     ./secrets.nix
     ./backup.nix
     ./security.nix
+    ./secureboot.nix
+    ./traces.nix
+    ./log-archive.nix
     ./notion.nix
   ];
 }

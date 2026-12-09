@@ -39,6 +39,11 @@ in
       "terminal.integrated.fontFamily" = "JetBrainsMono Nerd Font";
       "telemetry.telemetryLevel" = "off";
       "update.mode" = "none"; # Updates kommen über Nix
+      # Keine Kopien deiner Dateien in ~/.config/Code: weder jede gespeicherte Version
+      # (Local History) noch ungespeicherte Änderungen beim Schließen (Hot Exit – VS Code
+      # fragt dann stattdessen, ob du speichern willst).
+      "workbench.localHistory.enabled" = false;
+      "files.hotExit" = "off";
 
       "workbench.colorCustomizations" = {
         "focusBorder" = h c.accent;

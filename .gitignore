@@ -12,3 +12,4 @@ keys.txt
 
 
 secrets/machine_keys/*
+secrets/log_keys/*

@@ -13,6 +13,12 @@
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # Secure Boot (modules/secureboot.nix)
+    lanzaboote = {
+      url = "github:nix-community/lanzaboote/v1.2.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -20,6 +26,7 @@
       nixpkgs,
       home-manager,
       sops-nix,
+      lanzaboote,
       ...
     }@inputs:
     let
@@ -45,6 +52,7 @@
         modules = [
           ./hosts/desktop
           sops-nix.nixosModules.sops
+          lanzaboote.nixosModules.lanzaboote
           home-manager.nixosModules.home-manager
           {
             home-manager = {

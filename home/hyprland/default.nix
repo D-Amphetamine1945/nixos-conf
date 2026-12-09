@@ -119,13 +119,21 @@ in
       };
       listener = [
         {
-          timeout = 600; # 10 min → sperren
+          timeout = 300; # 5 min → sperren
           on-timeout = "loginctl lock-session";
         }
         {
-          timeout = 660; # 11 min → Bildschirm aus
+          timeout = 330; # 5,5 min → Bildschirm aus
           on-timeout = dpms "disable";
           on-resume = dpms "enable";
+        }
+        {
+          # 60 min → herunterfahren (normal, mit Log-Archiv). Danach liegt nichts mehr
+          # entschlüsselt im RAM, und die Platte ist nur mit dem LUKS-Passwort lesbar.
+          # Läuft etwas, das den Rechner wach hält (Video, Download mit Inhibitor), zählt
+          # das als Aktivität.
+          timeout = 3600;
+          on-timeout = "systemctl poweroff";
         }
       ];
     };

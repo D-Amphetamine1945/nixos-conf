@@ -37,6 +37,7 @@ in
   programs.zathura = {
     enable = true;
     options = {
+      database = "null"; # kein Verlauf, keine Lesezeichen, keine zuletzt gelesene Seite
       font = "JetBrainsMono Nerd Font 11";
       selection-clipboard = "clipboard";
       recolor-lightcolor = h c.background;
