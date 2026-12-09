@@ -1,7 +1,8 @@
 # Passwortabfrage beim Booten: grafisch (Plymouth) statt einer Textzeile zwischen den
 # Kernel-Meldungen. Eigenes Theme in Rosé-Pine-Farben im Stil des Sperrbildschirms (hyprlock):
-# NixOS-Logo, abgerundetes Eingabefeld mit Akzentrahmen, ein Punkt pro Zeichen, Symbol bei
-# gedrückter Feststelltaste. Esc schaltet zwischen Bild und Boot-Meldungen um.
+# Hintergrundbild (theme/wallpapers.nix), NixOS-Logo, abgerundetes Eingabefeld mit
+# Akzentrahmen, ein Punkt pro Zeichen, Symbol bei gedrückter Feststelltaste. Esc schaltet
+# zwischen Bild und Boot-Meldungen um.
 # Ausschalten und Probleme: README → Passwortabfrage beim Booten
 {
   config,
@@ -15,6 +16,7 @@ let
   c = palette;
   im = color: "'#${color}'"; # Farbe für ImageMagick
   ply = color: "0x${lib.toLower color}"; # Farbe für Plymouth
+  wallpapers = pkgs.callPackage ../../theme/wallpapers.nix { };
 
   # Schrift des Sperrbildschirms. Im initrd liegt nur diese eine Schriftdatei.
   font = pkgs.runCommand "plymouth-font" { } ''
@@ -38,6 +40,12 @@ let
     done
     magick $spinner/capslock.png -colorspace sRGB -fill ${im c.warning} -colorize 100 \
       PNG32:$dir/capslock.png
+
+    # Hintergrundbild (theme/wallpapers.nix → boot). Liegt in der initrd, deshalb auf 1920×1080
+    # verkleinert; Plymouth skaliert es auf den Bildschirm (ScaleBackgroundImage). Leicht
+    # abgedunkelt, damit Logo und Eingabefeld davor gut lesbar bleiben.
+    magick ${wallpapers.boot}'[0]' -colorspace sRGB -resize '1920x1080^' -gravity center \
+      -extent 1920x1080 -fill ${im c.background} -colorize 35 PNG24:$dir/background.png
 
     # NixOS-Logo über dem Feld
     magick ${pkgs.nixos-icons}/share/icons/hicolor/128x128/apps/nix-snowflake-white.png \
@@ -82,6 +90,7 @@ let
     TitleVerticalAlignment=.382
     Transition=none
     TransitionDuration=0.0
+    ScaleBackgroundImage=true
     BackgroundStartColor=${ply c.background}
     BackgroundEndColor=${ply c.background}
     ConsoleLogBackgroundColor=${ply c.background}

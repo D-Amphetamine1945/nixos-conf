@@ -17,20 +17,8 @@ let
   rgb = hex: "rgb(${hex})";
   font = "JetBrainsMono Nerd Font";
 
-  # Hintergrundbild: weiche Farbwolken in Rosé-Pine-Farben (Aurora) auf dem dunklen Hintergrund.
-  # Klein gemalt, unscharf gemacht und hochskaliert (schnell); feines Rauschen gegen
-  # Farbstufen. Eigenes Bild: unten bei services.hyprpaper den Pfad ersetzen.
-  wallpaper = pkgs.runCommand "${c.slug}-wallpaper" { nativeBuildInputs = [ pkgs.imagemagick ]; } ''
-    mkdir -p $out
-    magick -size 480x270 xc:'#${c.background}' \
-      -fill '#${c.accent}88'         -draw 'ellipse 110,70 150,80 0,360' \
-      -fill '#${c.deep}77'           -draw 'ellipse 380,210 160,90 0,360' \
-      -fill '#${c.accentAlt}55'      -draw 'ellipse 340,40 90,55 0,360' \
-      -fill '#${c.success}44'        -draw 'ellipse 150,240 120,60 0,360' \
-      -blur 0x45 -resize '3840x2160!' \
-      -attenuate 0.05 +noise Gaussian \
-      PNG24:$out/wallpaper.png
-  '';
+  # Hintergrundbilder (Rosé Pine): Auswahl und Herkunft in theme/wallpapers.nix
+  wallpapers = pkgs.callPackage ../../theme/wallpapers.nix { };
 
   dpms = action: "hyprctl dispatch 'hl.dsp.dpms({ action = \"${action}\" })'";
 
@@ -166,6 +154,7 @@ in
   };
 
   # ── Hintergrundbild ─────────────────────────────────────────────────
+  # Wechselt zwischen allen Bildern aus theme/wallpapers.nix
   services.hyprpaper = {
     enable = true;
     settings = {
@@ -173,8 +162,10 @@ in
       wallpaper = [
         {
           monitor = ""; # alle Monitore
-          path = "${wallpaper}/wallpaper.png";
+          path = "${wallpapers.desktop}"; # Ordner
           fit_mode = "cover";
+          timeout = 1800; # alle 30 min ein anderes
+          order = "random-shuffle"; # zufällig, jedes einmal pro Durchlauf
         }
       ];
     };

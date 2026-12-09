@@ -33,6 +33,7 @@ README-Security.md         Angriffe mit Zugriff auf den Rechner: DMA, Kaltstart
 scripts/install.sh         Installieren: optionale Programme wählen, dann nixos-rebuild
 scripts/hardware-config.sh Hardware-Config + Verschlüsselung nach der Installation übernehmen
 theme/rose-pine.nix        Farbpalette – alle Farben kommen von hier
+theme/wallpapers.nix       Hintergrundbilder: Desktop (wechselt alle 30 min) und Passwortabfrage beim Booten
 hosts/desktop/             Rechner-spezifisch (GPU, Hardware, stateVersion)
   features.nix             Auswahl der optionalen Programme und VM-Software (schreibt scripts/install.sh)
 modules/                   System (NixOS), default.nix bindet alles ein
@@ -419,7 +420,8 @@ Neuinstallation entstehen neue, dann die Schritte 2–4 wiederholen.
 Das LUKS-Passwort fragt Plymouth grafisch ab, im Stil des Sperrbildschirms
 (`modules/boot/splash.nix`). Kernel-Meldungen erscheinen dabei nicht auf dem Bildschirm, im
 Journal (`journalctl -b`) stehen sie weiterhin. `Esc` schaltet zwischen Bild und
-Boot-Meldungen um. Die Tastaturbelegung ist dieselbe wie bei der Textabfrage vorher.
+Boot-Meldungen um. Die Tastaturbelegung ist dieselbe wie bei der Textabfrage vorher. Das
+Hintergrundbild steht in `theme/wallpapers.nix` (`boot`); es landet verkleinert in der initrd.
 
 Beim Herunterfahren bleibt Plymouth aus: Sein Prozess könnte die Systemplatte offen halten,
 dann bliebe der LUKS-Schlüssel im RAM ([README-Security.md](README-Security.md#luks-schlüssel-beim-ausschalten-prüfen)).
