@@ -35,6 +35,9 @@ in
       # Login-Passwörter als Hash, siehe unten
       "user/password".neededForUsers = true;
       "root/password".neededForUsers = true;
+
+      # Ort fürs Wetter in der Waybar ("Ort, Land"), home/waybar.nix
+      "weather/location".owner = username;
     };
   };
 

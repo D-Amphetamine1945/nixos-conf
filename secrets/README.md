@@ -111,6 +111,8 @@ root:
   password: '$y$j9T$…'
 duress:
   password: '$y$j9T$…'                     # optional: Duress-Passwort, siehe Abschnitt 7
+weather:
+  location: <Ort, Land>                    # Wetter in der Waybar, z. B. "Berlin, Germany"
 ```
 
 Danach `git add secrets/secrets.yaml`. Die Datei ist verschlüsselt und darf ins Repo.

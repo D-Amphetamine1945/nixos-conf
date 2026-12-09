@@ -1,5 +1,5 @@
 {
-  description = "NixOS-Desktop: Hyprland, Gogh-Theme, Privacy-Setup";
+  description = "NixOS-Desktop: Hyprland, Rosé-Pine-Theme, Privacy-Setup";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -36,7 +36,7 @@
       system = "x86_64-linux";
       # ──────────────────────────────────────────────────────────────────
 
-      palette = import ./theme/gogh.nix;
+      palette = import ./theme/rose-pine.nix;
       specialArgs = {
         inherit
           inputs

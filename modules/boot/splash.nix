@@ -1,5 +1,5 @@
 # Passwortabfrage beim Booten: grafisch (Plymouth) statt einer Textzeile zwischen den
-# Kernel-Meldungen. Eigenes Theme in Gogh-Farben im Stil des Sperrbildschirms (hyprlock):
+# Kernel-Meldungen. Eigenes Theme in Rosé-Pine-Farben im Stil des Sperrbildschirms (hyprlock):
 # NixOS-Logo, abgerundetes Eingabefeld mit Akzentrahmen, ein Punkt pro Zeichen, Symbol bei
 # gedrückter Feststelltaste. Esc schaltet zwischen Bild und Boot-Meldungen um.
 # Ausschalten und Probleme: README → Passwortabfrage beim Booten
@@ -26,8 +26,8 @@ let
 
   # Aufbau wie das Standard-Theme "spinner" (Plugin two-step), mit eigenen Bildern. Maße des
   # Eingabefelds wie bei hyprlock (home/hyprland/default.nix).
-  theme = pkgs.runCommand "plymouth-theme-gogh" { nativeBuildInputs = [ pkgs.imagemagick ]; } ''
-    dir=$out/share/plymouth/themes/gogh
+  theme = pkgs.runCommand "plymouth-theme-${c.slug}" { nativeBuildInputs = [ pkgs.imagemagick ]; } ''
+    dir=$out/share/plymouth/themes/${c.slug}
     mkdir -p $dir
     spinner=${config.boot.plymouth.package}/share/plymouth/themes/spinner
 
@@ -61,10 +61,10 @@ let
     # Bewusst ohne keyboard.png: Plymouth würde neben dem Feld den Namen der Tastaturbelegung
     # anzeigen, unter NixOS ist das ein /nix/store-Pfad.
 
-    cat > $dir/gogh.plymouth <<EOF
+    cat > $dir/${c.slug}.plymouth <<EOF
     [Plymouth Theme]
-    Name=Gogh
-    Description=Passwortabfrage in Gogh-Farben (modules/boot/splash.nix)
+    Name=${c.name}
+    Description=Passwortabfrage in ${c.name}-Farben (modules/boot/splash.nix)
     ModuleName=two-step
 
     [two-step]
@@ -108,7 +108,7 @@ in
   config = lib.mkIf cfg.enable {
     boot.plymouth = {
       enable = true;
-      theme = "gogh";
+      theme = c.slug;
       themePackages = [ theme ];
       font = "${font}/JetBrainsMonoNerdFont-Regular.ttf";
     };

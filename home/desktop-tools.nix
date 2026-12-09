@@ -33,7 +33,7 @@ in
     };
   };
 
-  # ── PDF-Betrachter (Strg+R färbt Seiten in Gogh um) ─────────────────
+  # ── PDF-Betrachter (Strg+R färbt Seiten in Rosé Pine um) ────────────
   programs.zathura = {
     enable = true;
     options = {
@@ -156,7 +156,7 @@ in
       background-color = "${h c.background}d9"; # durchscheinend (Blur)
       text-color = h c.foreground;
       border-color = h c.accent;
-      progress-color = "over ${h c.normal.blue}";
+      progress-color = "over ${h c.deep}";
       border-size = 2;
       border-radius = 12;
       padding = "10";

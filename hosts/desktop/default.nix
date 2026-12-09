@@ -32,6 +32,14 @@
   # Duress-Passwort: erst den Hash in secrets.yaml unter duress/password eintragen, dann:
   # my.lockscreenGuard.duress = true;
 
+  # Vesktop und AyuGram laufen in einer Sandbox (README → Sandbox). Sie sehen vom Home nur
+  # ~/Downloads und vom Netz nur das Internet; weitere Ordner, Webcam für Videoanrufe,
+  # Vencord wieder selbst aktualisierend, Netz des Rechners (zur Fehlersuche):
+  # my.sandbox.folders = [ "Downloads" "Pictures/Screenshots" ];
+  # my.sandbox.camera = true;
+  # my.vesktop.systemVencord = false;
+  # my.sandbox.network = "host";
+
   # RAM-Verschlüsselung (AMD SME, README-Security.md → Kaltstart). Bleibt der Bildschirm
   # nach dem Start schwarz: im Bootmenü die vorherige Generation wählen, dann:
   # my.memoryEncryption.enable = false;

@@ -13,17 +13,46 @@ let
   # Nerd-Font-Symbol aus Codepoint (z. B. nf "f313" = NixOS-Schneeflocke)
   nf = code: builtins.fromJSON ''"\u${code}"'';
 
-  # Starship: Text als Insel mit runden Enden. Farben aus der Palette "gogh" unten.
+  # Starship: Text als Insel mit runden Enden. Farben aus der Palette unten.
   pill =
     bg: fg: text:
     "[${nf "e0b6"}](${bg})[${text}](bg:${bg} fg:${fg})[${nf "e0b4"}](${bg}) ";
+
+  # Ghostty in VMware/VirtualBox (Grafiktreiber vmwgfx): Hyprland kann dort die GPU-Puffer
+  # (dmabuf) von OpenGL-Programmen nicht übernehmen und trennt sie sofort. Ghostty endet dann
+  # mit "Broken pipe" bzw. "Lost connection to Wayland compositor". In dem Fall zeichnet
+  # Ghostty auf der CPU (Mesa llvmpipe); Hyprland selbst nutzt die Grafik weiter. Auf echter
+  # Hardware ändert sich nichts. https://github.com/hyprwm/aquamarine/issues/360
+  # Menüeintrag, D-Bus- und systemd-Start zeigen ebenfalls auf diesen Starter.
+  ghostty = pkgs.symlinkJoin {
+    name = "ghostty-${pkgs.ghostty.version}";
+    paths = [ pkgs.ghostty ];
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    postBuild = ''
+      wrapProgram $out/bin/ghostty \
+        --run 'if [ -e /sys/module/vmwgfx ]; then export LIBGL_ALWAYS_SOFTWARE=1; fi'
+
+      for f in $out/share/applications/*.desktop $out/share/dbus-1/services/*.service \
+        $out/share/systemd/user/*.service; do
+        [ -L "$f" ] || continue
+        orig=$(readlink -f "$f")
+        rm "$f"
+        sed 's|${pkgs.ghostty}/bin/ghostty|'"$out"'/bin/ghostty|g' "$orig" > "$f"
+      done
+    '';
+    passthru = {
+      inherit (pkgs.ghostty) shell_integration terminfo vim;
+    };
+    inherit (pkgs.ghostty) meta;
+  };
 in
 {
-  # ── Ghostty mit Gogh-Theme ──────────────────────────────────────────
+  # ── Ghostty mit Rosé-Pine-Theme ─────────────────────────────────────
   programs.ghostty = {
     enable = true;
+    package = ghostty;
     enableZshIntegration = true;
-    themes.gogh = {
+    themes.${c.slug} = {
       palette = lib.imap0 (i: hex: "${toString i}=#${hex}") c.ansi;
       background = c.background;
       foreground = c.foreground;
@@ -32,7 +61,7 @@ in
       selection-foreground = c.foreground;
     };
     settings = {
-      theme = "gogh";
+      theme = c.slug;
       font-family = "JetBrainsMono Nerd Font";
       font-size = 12;
       window-padding-x = 10;
@@ -82,7 +111,7 @@ in
     # Vorschlag aus dem Verlauf in grau, → übernimmt ihn
     autosuggestion = {
       enable = true;
-      highlight = "fg=${h c.overlay}";
+      highlight = "fg=${h c.dim}";
     };
 
     # ↑ / ↓ suchen Befehle, die so anfangen wie das bisher Getippte
@@ -106,7 +135,7 @@ in
         dollar-quoted-argument = "fg=${h c.warning}";
         single-hyphen-option = "fg=${h c.accent}";
         double-hyphen-option = "fg=${h c.accent}";
-        comment = "fg=${h c.overlay},italic";
+        comment = "fg=${h c.dim},italic";
       };
     };
 
@@ -168,8 +197,8 @@ in
     enableZshIntegration = true;
     settings = {
       add_newline = true;
-      palette = "gogh";
-      palettes.gogh = {
+      palette = c.slug;
+      palettes.${c.slug} = {
         bg = h c.background;
         fg = h c.foreground;
         surface = h c.surface;
@@ -375,27 +404,27 @@ in
     };
   };
 
-  # bat: "ansi" = Terminalfarben (Gogh)
+  # bat: "ansi" = Terminalfarben (Rosé Pine)
   programs.bat = {
     enable = true;
     config.theme = "ansi";
   };
 
-  # ── btop mit Gogh-Theme ─────────────────────────────────────────────
+  # ── btop mit Rosé-Pine-Theme ────────────────────────────────────────
   programs.btop = {
     enable = true;
     settings = {
-      color_theme = "gogh";
+      color_theme = c.slug;
       theme_background = false;
     };
-    themes.gogh = ''
+    themes.${c.slug} = ''
       theme[main_bg]="${h c.background}"
       theme[main_fg]="${h c.foreground}"
       theme[title]="${h c.foreground}"
       theme[hi_fg]="${h c.accent}"
       theme[selected_bg]="${h c.surface}"
       theme[selected_fg]="${h c.foreground}"
-      theme[inactive_fg]="${h c.overlay}"
+      theme[inactive_fg]="${h c.dim}"
       theme[graph_text]="${h c.muted}"
       theme[meter_bg]="${h c.surface}"
       theme[proc_misc]="${h c.accentAlt}"

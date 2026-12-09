@@ -1,4 +1,4 @@
-# Element: eigenes Theme "Gogh" (Element ergänzt damit seine mitgelieferte config.json)
+# Element: eigenes Theme "Rose Pine" (Element ergänzt damit seine mitgelieferte config.json)
 # Schalter: my.element.enable (modules/features.nix)
 {
   lib,
@@ -12,16 +12,16 @@ let
 in
 lib.mkIf osConfig.my.element.enable {
   xdg.configFile."Element/config.json".text = builtins.toJSON {
-    default_theme = "custom-Gogh";
+    default_theme = "custom-${c.name}";
     setting_defaults = {
       feature_custom_themes = true;
       custom_themes = [
         {
-          name = "Gogh";
+          inherit (c) name;
           is_dark = true;
           colors = {
             accent-color = h c.accent;
-            primary-color = h c.normal.blue;
+            primary-color = h c.accent;
             warning-color = h c.urgent;
             sidebar-color = h c.background;
             roomlist-background-color = h c.background;
@@ -34,19 +34,18 @@ lib.mkIf osConfig.my.element.enable {
             timeline-text-secondary-color = h c.muted;
             timeline-highlights-color = h c.surface;
             username-colors = map h [
-              c.bright.blue
-              c.bright.magenta
-              c.bright.green
-              c.bright.yellow
-              c.bright.cyan
-              c.bright.red
-              c.normal.blue
-              c.normal.magenta
+              c.accent
+              c.accentAlt
+              c.success
+              c.warning
+              c.urgent
+              c.muted
             ];
+            # Weiße Initialen darauf, deshalb dunkle Töne
             avatar-background-colors = map h [
-              c.normal.blue
-              c.normal.magenta
-              c.normal.green
+              c.deep
+              c.overlay
+              c.dim
             ];
           };
         }

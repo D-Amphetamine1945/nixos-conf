@@ -6,6 +6,28 @@
   pkgs,
   ...
 }:
+let
+  uv = "${pkgs.uv}/bin/uv";
+
+  # python, python3, pip, pip3: das Python von uv statt dem aus Nix. Es läuft über nix-ld
+  # (modules/programs/dev.nix) wie auf jeder anderen Distribution; damit funktionieren auch
+  # pip-Pakete mit kompilierten Teilen (numpy, pandas, torch …), die mit dem Python aus Nix
+  # ihre Bibliotheken nicht finden. Beim ersten Aufruf lädt uv es herunter (~30 MB).
+  # In einer aktivierten venv gelten deren python und pip (stehen im PATH davor).
+  findPython = ''
+    py=$(${uv} python find --system --no-project --managed-python 2>/dev/null) || {
+      echo "Python wird eingerichtet (uv python install) …" >&2
+      ${uv} python install >&2 &&
+        py=$(${uv} python find --system --no-project --managed-python)
+    } || exit 1
+  '';
+  pythonCmd =
+    name: args:
+    pkgs.writeShellScriptBin name ''
+      ${findPython}
+      exec "$py" ${args} "$@"
+    '';
+in
 {
   config = lib.mkMerge [
     {
@@ -34,21 +56,28 @@
         prettier
         typescript-language-server
 
-        # Python
-        python3
-        uv # Projekte, venvs, Pakete (statt pip)
+        # Python (python/pip siehe oben; venv, pip, pip install --user wie gewohnt)
+        (pythonCmd "python" "")
+        (pythonCmd "python3" "")
+        (pythonCmd "pip" "-m pip")
+        (pythonCmd "pip3" "-m pip")
+        uv # Projekte (uv init/add/run), venvs, Werkzeuge (uv tool = pipx)
         ruff # Linter + Formatter
       ];
+
+      # pipx-Befehle gehen an uv: pipx install/run/list/upgrade/uninstall
+      programs.zsh.shellAliases.pipx = "uv tool";
 
       # `cargo install` und `npm install -g` landen im Home-Verzeichnis (der Nix-Store ist schreibgeschützt)
       home.sessionVariables = {
         NPM_CONFIG_PREFIX = "$HOME/.npm-global";
-        # uv soll das Python aus Nix nutzen statt eigene (unter NixOS nicht lauffähige) Builds zu laden
-        UV_PYTHON_DOWNLOADS = "never";
+        # uv nimmt immer sein eigenes Python (läuft über nix-ld), auch für venvs und `uv tool`
+        UV_MANAGED_PYTHON = "1";
       };
       home.sessionPath = [
         "$HOME/.cargo/bin"
         "$HOME/.npm-global/bin"
+        "$HOME/.local/bin" # pip install --user, uv tool / pipx, python3.x von uv
       ];
 
       # direnv + nix-direnv: Abhängigkeiten pro Projekt (z. B. openssl für Rust-Crates)

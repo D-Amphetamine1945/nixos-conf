@@ -1,7 +1,12 @@
 # Entwicklung (systemweit): Docker (rootless), nix-ld
 # Toolchains (Rust, Node, Python …) liegen benutzerbezogen in home/dev.nix.
 # Schalter: my.docker.enable (modules/features.nix). nix-ld ist immer an.
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   docker = config.virtualisation.docker.rootless.package;
 in
@@ -40,7 +45,20 @@ in
     {
       # ── nix-ld: vorkompilierte Linux-Binaries ausführen ────────────────
       # (pip-Wheels mit nativen Teilen, npm-Pakete mit Binaries, VS-Code-Erweiterungen …)
+      # Auch das Python von uv läuft darüber (home/dev.nix).
       programs.nix-ld.enable = true;
+      # Zusätzlich zu den Standard-Bibliotheken (libstdc++, zlib, openssl, curl …): Grafik
+      # und Fenster für Pakete wie matplotlib, opencv, PyQt/PySide, pygame
+      programs.nix-ld.libraries = with pkgs; [
+        libglvnd # libGL
+        glib
+        fontconfig
+        freetype
+        libxkbcommon
+        libx11
+        libxext
+        libxrender
+      ];
     }
   ];
 }

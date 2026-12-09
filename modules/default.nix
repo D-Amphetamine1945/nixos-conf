@@ -29,8 +29,10 @@
     ./security/emergency.nix
     ./security/usb-lock-guard.nix
     ./security/lockscreen-guard.nix
+    ./security/sandbox.nix # Vesktop und AyuGram isoliert
 
     # Härtung
+    ./hardening/kernel.nix
     ./hardening/memory.nix
     ./hardening/luks-wipe.nix
     ./hardening/traces.nix

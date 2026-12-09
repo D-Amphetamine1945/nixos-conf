@@ -1,6 +1,6 @@
 # nixos-conf
 
-NixOS-Desktop mit **Hyprland**, durchgehend im Farbschema **[Gogh](https://github.com/Gogh-Co/Gogh/blob/master/themes/Gogh.yml)**.
+NixOS-Desktop mit **Hyprland**, durchgehend im Farbschema **[Rosé Pine](https://rosepinetheme.com/palette/)**.
 Flake + Home Manager, nixpkgs-unstable.
 
 ## Inhalt
@@ -9,7 +9,7 @@ Flake + Home Manager, nixpkgs-unstable.
 |---|---|
 | Desktop | Hyprland (Lua-Config), Plymouth (Passwortabfrage beim Booten), greetd + tuigreet, Waybar, Fuzzel, Mako, hyprlock, hypridle, hyprpaper, hyprpolkitagent, Power-Menü, Nachtlicht (hyprsunset) |
 | Apps | Brave, Mullvad Browser, KeePassXC, VeraCrypt, Signal, Element, Vesktop (Vencord), AyuGram, MEGAcmd, Claude Code, VS Code, OBS Studio, GNOME Text Editor (`$EDITOR`) |
-| Sicherheit | Secure Boot (lanzaboote), USBGuard, RAM-Verschlüsselung (AMD SME), LUKS-Schlüssel beim Ausschalten gelöscht, Ruhezustand (Hibernation) aus, MAC-Randomisierung, Mullvad verbindet beim Booten, MEGAcmd-Dienste eingeschränkt. Hintergrund: [README-Security.md](README-Security.md) |
+| Sicherheit | Secure Boot (lanzaboote), USBGuard, RAM-Verschlüsselung (AMD SME), LUKS-Schlüssel beim Ausschalten gelöscht, Ruhezustand (Hibernation) aus, gehärteter Kernel (`modules/hardening/kernel.nix`, `dmesg` nur mit sudo), Vesktop und AyuGram in einer [Sandbox](#sandbox-vesktop-ayugram), [Hyprland-Berechtigungen](#hyprland-berechtigungen) für Bildschirmaufnahmen, MAC-Randomisierung, Mullvad verbindet beim Booten, MEGAcmd-Dienste eingeschränkt. Hintergrund: [README-Security.md](README-Security.md) |
 | Spuren | Logs, Verläufe, `/tmp`, Swap und Vorschaubilder nur im RAM, Log-Archiv verschlüsselt zu MEGA, Notabschaltung (Tastenkürzel, USB bei gesperrtem Bildschirm, falsche Passwörter oder Duress-Passwort am Sperrbildschirm), automatisch sperren und herunterfahren |
 | Dateien & Medien | PCManFM, xarchiver (+ unrar), imv (Bilder), zathura (PDF), mpv |
 | Terminal | Ghostty (Ersatz: foot), zsh + Starship, fzf, fzf-tab, eza, zoxide, bat, btop, htop, ripgrep, fd, git, gh, fastfetch (Alias `neofetch`) |
@@ -32,7 +32,7 @@ flake.nix                  Einstiegspunkt – Benutzername & Hostname hier
 README-Security.md         Angriffe mit Zugriff auf den Rechner: DMA, Kaltstart
 scripts/install.sh         Installieren: optionale Programme wählen, dann nixos-rebuild
 scripts/hardware-config.sh Hardware-Config + Verschlüsselung nach der Installation übernehmen
-theme/gogh.nix             Farbpalette – alle Farben kommen von hier
+theme/rose-pine.nix        Farbpalette – alle Farben kommen von hier
 hosts/desktop/             Rechner-spezifisch (GPU, Hardware, stateVersion)
   features.nix             Auswahl der optionalen Programme und VM-Software (schreibt scripts/install.sh)
 modules/                   System (NixOS), default.nix bindet alles ein
@@ -46,7 +46,7 @@ modules/                   System (NixOS), default.nix bindet alles ein
   boot/
     loader.nix             systemd-boot
     secureboot.nix         Secure Boot (lanzaboote)
-    splash.nix             Passwortabfrage beim Booten (Plymouth) in Gogh-Farben
+    splash.nix             Passwortabfrage beim Booten (Plymouth) in Rosé-Pine-Farben
   network/
     base.nix               NetworkManager, MAC-Randomisierung, lokale Namen, Firewall
     dns.nix                Cloudflare-DNS, nur verschlüsselt (DNS-over-TLS)
@@ -59,7 +59,9 @@ modules/                   System (NixOS), default.nix bindet alles ein
     emergency.nix          Notabschaltung
     usb-lock-guard.nix     USB-Wächter
     lockscreen-guard.nix   Sperrbildschirm-Wächter, Duress-Passwort
+    sandbox.nix            Vesktop und AyuGram in einer Sandbox (+ sandbox/: Starter, Wayland-Kontext, Netz-Sperre)
   hardening/
+    kernel.nix             Kernel: Adressen und dmesg verborgen, kein BPF für Benutzer, seltene Module gesperrt
     memory.nix             Ruhezustand aus, ptrace, init_on_free, RAM-Verschlüsselung
     luks-wipe.nix          LUKS-Schlüssel beim Ausschalten löschen
     traces.nix             Logs, Verläufe, /tmp, Swap nur im RAM, keine Coredumps
@@ -77,7 +79,7 @@ modules/                   System (NixOS), default.nix bindet alles ein
     cli.nix                git, curl, ripgrep, fd, htop, btop …
     network.nix            Netzwerk-Tools: nmap, dig, mtr, tcpdump, Wireshark …
 home/                      Benutzer (Home Manager)
-  hyprland/hyprland.lua    Hyprland-Config (Tastenkürzel, Monitore, Regeln)
+  hyprland/hyprland.lua    Hyprland-Config (Tastenkürzel, Monitore, Regeln, Berechtigungen)
   hyprland/default.nix     hyprlock, hypridle, hyprpaper, Nachtlicht
   editor.nix               GNOME Text Editor + Farbschema, $EDITOR
   powermenu.nix            Power-Menü (Super+Escape)
@@ -157,7 +159,7 @@ Diese Programme kann jeder Rechner einzeln abwählen. Standard: alle an.
 | `dev` | Rust, Node.js/TypeScript, Python, direnv | ca. 1–2 GB |
 | `docker` | Docker rootless | ca. 0,3 GB |
 | `vscode`, `claudeCode`, `obs` | VS Code, Claude Code, OBS Studio | je 0,2–0,5 GB |
-| `signal`, `element`, `vesktop`, `ayugram` | Signal, Element, Vesktop (Discord), AyuGram (Telegram) | je 0,2–0,4 GB |
+| `signal`, `element`, `vesktop`, `ayugram` | Signal, Element, Vesktop (Discord), AyuGram (Telegram); die letzten beiden in einer [Sandbox](#sandbox-vesktop-ayugram) | je 0,2–0,4 GB |
 | `mullvadBrowser` | Mullvad Browser | ca. 0,3 GB |
 
 Auswahl ändern: `bash scripts/install.sh` fragt jeden Schalter ab (Enter behält die bisherige
@@ -202,6 +204,14 @@ In der Shell (zsh):
 | `cd teil` | Springt in einen schon besuchten Ordner, dessen Name `teil` enthält (zoxide) |
 | `ll`, `lt`, `cat` | Liste mit Symbolen und Git-Status, Baum, Datei mit Syntaxfarben (eza, bat) |
 
+Waybar zeigt rechts in einer Kapsel CPU, RAM und die Belegung der Systemplatte (ab 80 % gelb, ab
+90 % rot). Ein Klick auf die Platte öffnet gdu: Was belegt wie viel Platz (Enter = Ordner öffnen,
+`d` = löschen, `q` = Ende). Die IP-Adresse steht im Tooltip des Netzwerk-Symbols.
+
+Neben der Uhr steht das Wetter (Open-Meteo), Vorhersage für drei Tage im Tooltip. Der Ort steht
+verschlüsselt in `secrets.yaml` unter `weather/location` (`"Ort, Land"`), ändern mit `secrets`
+und `rebuild` ([secrets/README.md](secrets/README.md)).
+
 Beim Öffnen eines Terminals zeigt fastfetch eine Systemübersicht. Abschalten: in
 `home/terminal.nix` den letzten Block von `initContent` löschen.
 
@@ -233,11 +243,11 @@ Diese Einstellungen lassen sich nicht deklarativ setzen:
 - **Brave** (Rest per Richtlinie, prüfen unter `brave://policy`):
   - Shields → „Tracker & Werbung blockieren“ auf **Aggressiv**
   - Einstellungen → Datenschutz → **„Do Not Track“** an
-  - Optional: Darstellung → Design **GTK**, damit Brave die Gogh-Farben übernimmt
+  - Optional: Darstellung → Design **GTK**, damit Brave die Rosé-Pine-Farben übernimmt
   - Schon per Richtlinie gesetzt, u. a.: nur die Erweiterungen aus `modules/programs/brave.nix` (weitere
     lassen sich nicht installieren, ID dort eintragen) und nur HTTPS (`http://`-Seiten erst nach
     einer Warnung)
-- **KeePassXC** → Einstellungen → Allgemein → Benutzeroberfläche → Design **„Klassisch“** (dann gelten die Gogh-Farben aus Qt)
+- **KeePassXC** → Einstellungen → Allgemein → Benutzeroberfläche → Design **„Klassisch“** (dann gelten die Rosé-Pine-Farben aus Qt)
 - **Mullvad VPN** → nichts zu tun, wenn die Kontonummer in `secrets.yaml` unter
   `mullvad/account` steht: Mullvad meldet sich beim Booten selbst an und verbindet sich, noch
   vor dem Login (App über das VPN-Symbol in der Waybar). Standard bei jedem Start:
@@ -267,8 +277,14 @@ Rebuild einmal **mit verbundenem Mullvad** testen, ob `dig example.com` antworte
 ## Entwicklung
 
 - `cargo install …` landet in `~/.cargo/bin`, `npm install -g …` in `~/.npm-global` (beides im PATH).
-- Python: Pakete pro Projekt mit `uv` (`uv init`, `uv add requests`, `uv run …`). Ein globales
-  `pip install` ist unter NixOS gesperrt.
+- Python: `python`, `pip`, `python -m venv` und `pip install --user` funktionieren wie gewohnt,
+  auch Pakete mit kompilierten Teilen (numpy, pandas, torch …). Dahinter steckt das Python von uv,
+  das über nix-ld läuft; beim ersten Aufruf lädt uv es herunter. Andere Version:
+  `uv python install 3.12` (dann `python3.12`).
+  - Projekte: `uv init`, `uv add requests`, `uv run …` (legt die venv selbst an)
+  - Programme wie bei pipx: `pipx install black` (Alias für `uv tool`, landet in `~/.local/bin`)
+  - Global mit `pip install` Installiertes geht bei einem Python-Update verloren. Für Dauerhaftes
+    `pipx` oder eine venv nehmen.
 - Bibliotheken für Projekte (openssl, Python-Pakete …) nicht global installieren, sondern pro
   Projekt: `flake.nix` mit `devShells` + `.envrc` mit `use flake` → `direnv allow`.
 - Docker läuft **rootless**: Der Daemon gehört deinem Benutzer (`systemctl --user status docker`),
@@ -411,6 +427,56 @@ dann bliebe der LUKS-Schlüssel im RAM ([README-Security.md](README-Security.md#
 Bleibt der Bildschirm beim Start schwarz oder erscheint kein Eingabefeld: im Bootmenü die
 vorherige Generation wählen, dann in `hosts/desktop/default.nix` `my.bootSplash.enable = false;`
 setzen. Danach fragt das System wieder als Textzeile.
+
+## Sandbox (Vesktop, AyuGram)
+
+Vesktop und AyuGram führen Code aus, den du nicht kontrollierst: die Discord-Web-App, Vencord,
+Telegram-Mini-Apps. Beide laufen deshalb in einer Sandbox (`modules/security/sandbox.nix`). Ein
+bösartiges Update bleibt in der App und kommt nicht an Signal, KeePassXC, SSH-/GPG-Schlüssel, den
+Browser oder den Rest von `~`.
+
+| Die App sieht | Die App sieht nicht |
+|---|---|
+| ihr eigenes Home: `~/.local/share/sandbox/<app>/home` | dein echtes Home, außer `~/Downloads` |
+| `~/Downloads` (lesen und schreiben) | Schlüsselbund, ssh-agent, gpg-agent, Docker, Hyprland-Steuerung |
+| das Internet (über Mullvad wie alles andere) | Dienste auf `localhost`, Heimnetz und Router, VMs |
+| Ton und Mikrofon, Grafikkarte | andere Prozesse, X11, Bildschirminhalt, Zwischenablage im Hintergrund |
+| Benachrichtigungen, Tray, Portale: Dateiauswahl, Links, Bildschirmfreigabe | systemd, Autostart, Barrierefreiheits-Bus (liest alle Fenster) |
+
+- **Hochladen:** Datei nach `~/Downloads` legen oder per Zwischenablage einfügen. Die Dateiauswahl
+  zeigt zwar alle Ordner, lesen kann die App aber nur die freigegebenen.
+- **Links** öffnen sich im normalen Browser, **Bildschirm teilen** fragt wie gewohnt, was geteilt wird.
+- **Webcam** ist aus. Einschalten und weitere Ordner freigeben: `hosts/desktop/default.nix`.
+- **Vencord** kommt aus nixpkgs und lädt sich keine Updates mehr selbst (Vesktop wird dafür
+  lokal gebaut, 1–2 min). Macht ein Discord-Update Vencord kaputt, bevor nixpkgs nachzieht:
+  `my.vesktop.systemVencord = false;`. Dann holt Vesktop Vencord wieder selbst, weiter in der Sandbox.
+- **Nach der Umstellung neu anmelden:** Die Apps starten mit leerem Home. Die alten Daten
+  (`~/.config/vesktop`, `~/.local/share/AyuGramDesktop`) danach löschen, dort liegen Anmeldedaten.
+- **Eigenes Netz:** Jede App bekommt ein eigenes Netz, das [pasta](https://passt.top) nur mit
+  dem Internet verbindet. Eine gekaperte App kann so weder deinen Router noch Geräte im Heimnetz
+  oder Entwicklungsserver auf `localhost` angreifen. Namen löst weiter der Resolver des Rechners
+  auf (DNS-over-TLS bzw. Mullvad). Ohne IPv6.
+- **Startet eine App nicht**, sagt eine Benachrichtigung, woran es liegt. Zum Eingrenzen
+  `my.sandbox.network = "host";` setzen: Dann nutzt sie das Netz des Rechners wie früher.
+
+Grenzen: Über PipeWire hört die App den gesamten Ton, nicht nur ihren eigenen. Telegram-Anrufe
+laufen eher über Telegrams Server statt direkt zum Gegenüber (Discord macht das ohnehin immer).
+
+## Hyprland-Berechtigungen
+
+Ohne Rückfrage den Bildschirm aufnehmen dürfen nur drei Programme: grim (Screenshots mit der
+Druck-Taste), hyprlock (unscharfes Bild hinter dem Sperrbildschirm) und das Portal. Über das
+Portal laufen Bildschirmfreigaben in Brave, OBS oder Discord; es fragt selbst, was geteilt wird.
+Will ein anderes Programm den Bildschirm, fragt Hyprland nach. Plugins lädt Hyprland gar nicht.
+Die Liste steht in `home/hyprland/default.nix` (`trusted`), die Regeln in `hyprland.lua` unter
+`BERECHTIGUNGEN`. Neue Regeln gelten erst nach dem nächsten Anmelden.
+
+Grenzen: Das hält Programme auf, die einfach den Bildschirm abgreifen. Schadcode, der es gezielt
+auf Hyprland abgesehen hat, kommt vorbei: Jedes Programm unter deinem Benutzer kann über
+`hyprctl eval` Einstellungen ändern und die Prüfung abschalten, und Hyprland kann das nicht
+sperren. Dasselbe geht über `~/.config/hypr/monitors.lua`, die beim Anmelden mitgeladen wird.
+Vesktop und AyuGram in der [Sandbox](#sandbox-vesktop-ayugram) erreichen weder `hyprctl` noch die
+Aufnahme-Schnittstellen.
 
 ## Spuren & Notfall
 

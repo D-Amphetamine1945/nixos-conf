@@ -48,8 +48,7 @@ in
     # Kommunikation
     ++ lib.optional my.signal.enable signal
     ++ lib.optional my.element.enable element
-    ++ lib.optional my.vesktop.enable vesktop # Discord-Client mit Vencord
-    ++ lib.optional my.ayugram.enable ayugram-desktop # Telegram-Client
+    # Vesktop und AyuGram: in der Sandbox, ../security/sandbox.nix
     # Browser (Brave: siehe brave.nix + home/brave.nix)
     ++ lib.optional my.mullvadBrowser.enable mullvad-browser # bewusst ohne Anpassungen (Fingerprint!)
     # Entwicklung

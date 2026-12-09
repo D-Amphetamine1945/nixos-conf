@@ -2,7 +2,7 @@
 #
 # Seit Hyprland 0.57 gibt es nur noch Lua-Konfiguration (hyprland.lua).
 # Die eigentliche Config steht in ./hyprland.lua; davor setzt Nix die Farben
-# aus theme/gogh.nix als Lua-Variablen ein.
+# aus theme/rose-pine.nix als Lua-Variablen ein.
 {
   config,
   lib,
@@ -17,16 +17,16 @@ let
   rgb = hex: "rgb(${hex})";
   font = "JetBrainsMono Nerd Font";
 
-  # Hintergrundbild: weiche Farbwolken in Gogh-Farben (Aurora) auf dem dunklen Hintergrund.
+  # Hintergrundbild: weiche Farbwolken in Rosé-Pine-Farben (Aurora) auf dem dunklen Hintergrund.
   # Klein gemalt, unscharf gemacht und hochskaliert (schnell); feines Rauschen gegen
   # Farbstufen. Eigenes Bild: unten bei services.hyprpaper den Pfad ersetzen.
-  wallpaper = pkgs.runCommand "gogh-wallpaper" { nativeBuildInputs = [ pkgs.imagemagick ]; } ''
+  wallpaper = pkgs.runCommand "${c.slug}-wallpaper" { nativeBuildInputs = [ pkgs.imagemagick ]; } ''
     mkdir -p $out
     magick -size 480x270 xc:'#${c.background}' \
       -fill '#${c.accent}88'         -draw 'ellipse 110,70 150,80 0,360' \
-      -fill '#${c.bright.magenta}66' -draw 'ellipse 380,210 160,90 0,360' \
+      -fill '#${c.deep}77'           -draw 'ellipse 380,210 160,90 0,360' \
       -fill '#${c.accentAlt}55'      -draw 'ellipse 340,40 90,55 0,360' \
-      -fill '#${c.normal.blue}44'    -draw 'ellipse 150,240 120,60 0,360' \
+      -fill '#${c.success}44'        -draw 'ellipse 150,240 120,60 0,360' \
       -blur 0x45 -resize '3840x2160!' \
       -attenuate 0.05 +noise Gaussian \
       PNG24:$out/wallpaper.png
@@ -34,8 +34,12 @@ let
 
   dpms = action: "hyprctl dispatch 'hl.dsp.dpms({ action = \"${action}\" })'";
 
+  # Für die Hyprland-Berechtigungen: genau dieses Paket im Nix-Store, nicht irgendein
+  # Programm gleichen Namens (Hyprland vergleicht mit dem Pfad des laufenden Programms)
+  inStore = pkg: lib.escapeRegex "${pkg}" + "/.*";
+
   luaPrelude = ''
-    -- ── Generiert aus theme/gogh.nix – Farben dort ändern ─────────────
+    -- ── Generiert aus theme/rose-pine.nix – Farben dort ändern ────────
     local theme = {
         active         = "${rgba c.accent "ee"}",
         active2        = "${rgba c.accentAlt "ee"}",
@@ -48,6 +52,12 @@ let
     local cursor = { theme = "${config.home.pointerCursor.name}", size = ${toString config.home.pointerCursor.size} }
     -- In einer VM (my.vmGuest) rechnet die Grafik meist auf der CPU: Effekte sparsamer
     local vm = ${lib.boolToString (osConfig.my.vmGuest != "none")}
+    -- Dürfen den Bildschirm ohne Rückfrage aufnehmen (hyprland.lua → BERECHTIGUNGEN)
+    local trusted = {
+        [[${inStore pkgs.grim}]],
+        [[${inStore config.programs.hyprlock.package}]],
+        [[${inStore osConfig.programs.hyprland.portalPackage}]],
+    }
 
   '';
 in

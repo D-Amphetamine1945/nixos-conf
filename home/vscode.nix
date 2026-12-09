@@ -1,4 +1,4 @@
-# VS Code mit Gogh-Farben
+# VS Code mit Rosé-Pine-Farben
 #
 # Hinweis: Weil die settings.json von Nix verwaltet wird, ist sie schreibgeschützt.
 # Einstellungen also hier ändern (oder den userSettings-Block entfernen).
@@ -59,7 +59,7 @@ in
         "editor.lineHighlightBackground" = h c.surface;
         "editor.selectionBackground" = h c.overlay;
         "editorCursor.foreground" = h c.cursor;
-        "editorLineNumber.foreground" = h c.overlay;
+        "editorLineNumber.foreground" = h c.dim;
         "editorLineNumber.activeForeground" = h c.muted;
         "editorGroupHeader.tabsBackground" = h c.background;
         "tab.activeBackground" = h c.surface;
@@ -69,7 +69,8 @@ in
         "sideBarSectionHeader.background" = h c.surface;
         "activityBar.background" = h c.background;
         "activityBar.foreground" = h c.accent;
-        "activityBarBadge.background" = h c.normal.blue;
+        "activityBarBadge.background" = h c.accent;
+        "activityBarBadge.foreground" = h c.background;
         "titleBar.activeBackground" = h c.background;
         "titleBar.inactiveBackground" = h c.background;
         "statusBar.background" = h c.surface;
@@ -77,8 +78,8 @@ in
         "panel.background" = h c.background;
         "list.activeSelectionBackground" = h c.surface;
         "list.hoverBackground" = h c.surface;
-        "button.background" = h c.normal.blue;
-        "button.foreground" = h c.foreground;
+        "button.background" = h c.accent;
+        "button.foreground" = h c.background;
         "input.background" = h c.surface;
         "dropdown.background" = h c.surface;
         "terminal.background" = h c.background;

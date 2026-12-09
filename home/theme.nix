@@ -1,16 +1,17 @@
-# Systemweites Aussehen: GTK, Qt, Cursor, Icons – alles in Gogh-Farben
+# Systemweites Aussehen: GTK, Qt, Cursor, Icons – alles in Rosé-Pine-Farben
 { lib, pkgs, palette, ... }:
 let
   c = palette;
 
   # ── GTK: libadwaita-/adw-gtk3-Farbvariablen ─────────────────────────
+  # Akzentflächen (Knöpfe, Schalter, Auswahl) sind hell, Text darauf deshalb dunkel
   gtkColors = {
     accent_color = c.accent;
-    accent_bg_color = c.normal.blue;
-    accent_fg_color = c.foreground;
+    accent_bg_color = c.accent;
+    accent_fg_color = c.background;
     destructive_color = c.urgent;
-    destructive_bg_color = c.normal.red;
-    destructive_fg_color = c.foreground;
+    destructive_bg_color = c.urgent;
+    destructive_fg_color = c.background;
     success_color = c.success;
     warning_color = c.warning;
     error_color = c.urgent;
@@ -66,10 +67,10 @@ let
       c.background
       c.surface
       "000000"
-      c.normal.blue
-      c.foreground
       c.accent
-      c.bright.magenta
+      c.background
+      c.accent
+      c.accentAlt
       c.surface
       c.background
       c.surface
@@ -78,10 +79,10 @@ let
     ];
   qtLine = text: lib.concatStringsSep ", " (qtRoles text);
 
-  qtColors = pkgs.writeText "gogh-qt-colors.conf" ''
+  qtColors = pkgs.writeText "${c.slug}-qt-colors.conf" ''
     [ColorScheme]
     active_colors=${qtLine c.foreground}
-    disabled_colors=${qtLine c.overlay}
+    disabled_colors=${qtLine c.dim}
     inactive_colors=${qtLine c.foreground}
   '';
 

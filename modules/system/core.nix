@@ -36,7 +36,7 @@
   services.xserver.xkb.layout = "de";
   console = {
     useXkbConfig = true;
-    # TTY und Login-Bildschirm (tuigreet) in Gogh-Farben; Index 0 = Hintergrund
+    # TTY und Login-Bildschirm (tuigreet) in Rosé-Pine-Farben; Index 0 = Hintergrund
     colors = [ palette.background ] ++ builtins.tail palette.ansi;
   };
 

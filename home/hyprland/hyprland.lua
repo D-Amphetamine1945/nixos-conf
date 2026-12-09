@@ -1,7 +1,7 @@
 ---------------------------------------------------------------------------
 -- Hyprland-Konfiguration (Lua, Hyprland >= 0.55)
 -- Doku:   https://wiki.hypr.land/configuring/
--- `theme` und `cursor` werden oben von Nix eingefügt (theme/gogh.nix).
+-- `theme`, `cursor`, `vm` und `trusted` setzt Nix oben ein (home/hyprland/default.nix).
 ---------------------------------------------------------------------------
 
 
@@ -11,6 +11,20 @@ local terminal2   = "foot" -- Ersatz, falls Ghostty nicht startet
 local fileManager = "pcmanfm"
 local menu        = "fuzzel"
 local browser     = "brave"
+
+
+---- BERECHTIGUNGEN ----
+-- Den Bildschirm aufnehmen dürfen ohne Rückfrage nur grim (Screenshots), hyprlock (Bild
+-- hinter dem Sperrbildschirm) und das Portal (Bildschirmfreigabe, fragt selbst, was geteilt
+-- wird). Will ein anderes Programm den Bildschirm, fragt Hyprland nach. Plugins sind
+-- gesperrt. Gilt erst nach dem nächsten Anmelden, nicht schon nach `hyprctl reload`.
+-- Grenzen: README → Hyprland-Berechtigungen
+hl.config({ ecosystem = { enforce_permissions = true } })
+for _, path in ipairs(trusted) do
+    hl.permission(path, "screencopy", "allow")
+    hl.permission(path, "cursorpos", "allow") -- Mauszeiger mit aufnehmen
+end
+hl.permission(".*", "plugin", "deny")
 
 
 ---- MONITORE ----

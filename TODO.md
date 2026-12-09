@@ -1,6 +1,4 @@
 - USB-Verhalten bei Lock-Screen zu WiFi-Verbindungsabbrüchen erweitern (e.g. mind 5-15 Minuten ohne Verbindung = Shutdown)
-- Ayugram, Vesktop hardenen/Rechte einschränken
-- AppArmor Mandatory 
 - Installer verbessern (UX/UI)
 - OfficeSuite im Installer anbieten
 - Hyprland Rice verbessern
