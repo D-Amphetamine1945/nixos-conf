@@ -1,1 +1,8 @@
 - USB-Verhalten bei Lock-Screen zu WiFi-Verbindungsabbrüchen erweitern (e.g. mind 5-15 Minuten ohne Verbindung = Shutdown)
+- Ayugram, Vesktop hardenen/Rechte einschränken
+- AppArmor Mandatory 
+- Module besser in Unterordner organisieren, e.g. Security, Programs, boot, Services, Hardening, Tools
+- Installer verbessern (UX/UI)
+- OfficeSuite im Installer anbieten
+- Hyprland Rice verbessern
+- Bitwarden durch Goldwarden tauschen für Desktop
