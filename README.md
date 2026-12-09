@@ -12,7 +12,7 @@ Flake + Home Manager, nixpkgs-unstable.
 | Sicherheit | Secure Boot (lanzaboote), USBGuard, RAM-Verschlüsselung (AMD SME), IOMMU streng gegen DMA-Angriffe, LUKS-Schlüssel beim Ausschalten gelöscht, Ruhezustand (Hibernation) aus, gehärteter Kernel (`modules/hardening/kernel.nix`, `dmesg` nur mit sudo, kein io_uring), Vesktop und AyuGram in einer [Sandbox](#sandbox-vesktop-ayugram), [Hyprland-Berechtigungen](#hyprland-berechtigungen) für Bildschirmaufnahmen, [Kamera und Mikrofon](#kamera--mikrofon) per Klick sperren, MAC-Randomisierung und kein Rechnername per DHCP, Mullvad verbindet beim Booten, MEGAcmd-Dienste eingeschränkt, [Erinnerung an Updates](#alltag). Hintergrund: [README-Security.md](README-Security.md) |
 | Spuren | Logs, Verläufe, `/tmp`, Swap und Vorschaubilder nur im RAM, Log-Archiv verschlüsselt zu MEGA, Notabschaltung (Tastenkürzel, USB bei gesperrtem Bildschirm, falsche Passwörter oder Duress-Passwort am Sperrbildschirm, optional mit LUKS-Nuke), automatisch sperren und herunterfahren, Metadaten entfernen (mat2) |
 | Dateien & Medien | PCManFM (Favoriten: Downloads, Pictures, Videos, Documents, Projects, VirtualMachines), xarchiver (+ unrar), imv (Bilder), zathura (PDF), mpv, mat2 |
-| Terminal | Ghostty (Ersatz: foot), zsh + Starship, fzf, fzf-tab, eza, zoxide, bat, btop, htop, ripgrep, fd, git, gh, fastfetch (Alias `neofetch`) |
+| Terminal | Ghostty (Ersatz: foot), zsh + Starship, sudo-Abfrage im Starship-Stil (Sterne beim Tippen), fzf, fzf-tab, eza, zoxide, bat, btop, htop, ripgrep, fd, git, gh, fastfetch (Alias `neofetch`) |
 | Entwicklung | Rust (cargo, rustc, clippy, rustfmt, rust-analyzer), Node.js + npm, TypeScript, tsx, nodemon, pnpm, ESLint, Prettier, Python + uv + ruff, direnv + nix-direnv, nix-ld |
 | Container | Docker rootless (Engine + CLI, compose, buildx) |
 | YubiKey & GnuPG | pcscd, ykman, Yubico Authenticator, age-plugin-yubikey, GnuPG + Agent |
@@ -39,7 +39,7 @@ hosts/desktop/             Rechner-spezifisch (GPU, Hardware, stateVersion)
 modules/                   System (NixOS), default.nix bindet alles ein
   features.nix             Schalter für optionale Programme (Gaming, VMs …)
   system/                  Grundsystem
-    core.nix               Nix, Sprache, Benutzer, Firmware, zram
+    core.nix               Nix, Sprache, Benutzer, sudo-Abfrage in Farbe, Firmware, zram
     desktop.nix            Hyprland, Login, Audio, Schlüsselbund, Schriften
     gpu.nix                Treiber für amd / nvidia / intel
     yubikey.nix            YubiKey (pcscd, udev, Tools)

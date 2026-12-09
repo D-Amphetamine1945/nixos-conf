@@ -1,11 +1,56 @@
-# Basis: Nix, Sprache, Benutzer, Firmware, zram
+# Basis: Nix, Sprache, Benutzer, sudo, Firmware, zram
 # (Bootloader: boot/loader.nix, Kommandozeilen-Tools: tools/cli.nix)
 {
+  lib,
   pkgs,
   username,
   palette,
   ...
 }:
+let
+  c = palette;
+
+  # ── Farben fürs Terminal (ANSI, 24 Bit) aus der Palette ─────────────
+  esc = builtins.fromJSON ''"\u001b"'';
+  nf = code: builtins.fromJSON ''"\u${code}"'';
+  rgb =
+    hex:
+    lib.concatMapStringsSep ";" (
+      i: toString (builtins.fromTOML "v = 0x${builtins.substring i 2 hex}").v
+    ) [ 0 2 4 ];
+  fg = hex: "${esc}[38;2;${rgb hex}m";
+  bg = hex: "${esc}[48;2;${rgb hex}m";
+  bold = "${esc}[1m";
+  reset = "${esc}[0m";
+
+  # sudo-Abfrage im Stil des Starship-Prompts (home/terminal.nix): ein Block mit schrägen
+  # Kanten, dahinter die Frage. %p = Benutzer, dessen Passwort sudo will.
+  sudoPrompt = lib.concatStrings [
+    (fg c.accent)
+    (nf "e0ba")
+    (bg c.accent)
+    (fg c.background)
+    bold
+    " ${nf "f023"} sudo "
+    reset
+    (fg c.accent)
+    (nf "e0bc")
+    reset
+    " "
+    (fg c.muted)
+    "Passwort für "
+    (fg c.foreground)
+    bold
+    "%p"
+    reset
+    (fg c.accent)
+    bold
+    " ❯ "
+    reset
+  ];
+  sudoBadpass = "${fg c.urgent}${nf "f00d"}  Falsches Passwort, nochmal${reset}";
+  sudoAuthfail = "${fg c.urgent}${bold}${nf "f00d"}  %d falsche Passwörter, sudo abgebrochen${reset}";
+in
 {
   # ── Nix ─────────────────────────────────────────────────────────────
   nix.settings = {
@@ -54,6 +99,19 @@
   };
   programs.zsh.enable = true;
   environment.pathsToLink = [ "/share/zsh" ]; # Shell-Completions für System-Pakete
+
+  # ── sudo: Passwortabfrage in Rosé-Pine-Farben (oben) ────────────────
+  # passprompt_override: immer diese Abfrage, auch wo PAM eine eigene mitbringt.
+  # pwfeedback: ein Stern pro Zeichen, damit man sieht, dass die Eingabe ankommt. Wer zuschaut,
+  # sieht dabei die Länge des Passworts (wie bei tuigreet und hyprlock). Ohne Sterne: Zeile löschen.
+  # An der Text-Konsole fehlen die Symbole der Nerd Font, dort erscheinen Platzhalter.
+  security.sudo.extraConfig = ''
+    Defaults passprompt_override
+    Defaults pwfeedback
+    Defaults passprompt="${sudoPrompt}"
+    Defaults badpass_message="${sudoBadpass}"
+    Defaults authfail_message="${sudoAuthfail}"
+  '';
 
   # ── Hardware & Firmware ─────────────────────────────────────────────
   hardware.enableRedistributableFirmware = true; # inkl. CPU-Microcode
