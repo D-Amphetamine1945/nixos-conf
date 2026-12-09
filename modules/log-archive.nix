@@ -15,7 +15,7 @@
 }:
 let
   host = config.networking.hostName;
-  megaFolder = "/Logs/${host}";
+  megaFolder = "${config.my.mega.folder}/logs"; # neben dem Dokumente-Backup, siehe mega.nix
   outbox = "/var/lib/log-archive/outbox";
 
   # Öffentlicher Log-Schlüssel aus .sops.yaml (&logs) – alle öffentlichen Schlüssel an einem Ort
@@ -88,8 +88,6 @@ let
   '';
 in
 {
-  sops.secrets."mega/session" = { };
-
   systemd.services.log-archive = {
     description = "Logs beim Herunterfahren verschlüsselt sichern und zu MEGA hochladen";
     wantedBy = [ "multi-user.target" ];

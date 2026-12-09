@@ -12,6 +12,7 @@
     ./gaming.nix
     ./yubikey.nix
     ./secrets.nix
+    ./mega.nix
     ./backup.nix
     ./security.nix
     ./secureboot.nix

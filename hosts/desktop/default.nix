@@ -1,4 +1,4 @@
-{ username, ... }:
+{ hostname, ... }:
 {
   imports = [
     ./hardware-configuration.nix
@@ -8,14 +8,10 @@
   # ANPASSEN: Grafikkarte – "amd", "nvidia" oder "intel"
   my.gpu = "amd";
 
-  # Tägliches Backup von ~/Documents (restic) – Einrichtung: README → Backup
-  my.backup = {
-    enable = true;
-    # ANPASSEN: externe Platte mit dem Dateisystem-Label "Backup"
-    # (PCManFM bzw. udisks hängen sie unter /run/media/<user>/<Label> ein)
-    mountPoint = "/run/media/${username}/Backup";
-    repository = "/run/media/${username}/Backup/restic";
-  };
+  # Tägliches Backup von ~/Documents (restic), gespiegelt nach MEGA – README → Backup
+  my.backup.enable = true;
+  # MEGA-Ordner für Dokumente-Backup (documents/) und Log-Archiv (logs/)
+  my.mega.folder = "/Backups/${hostname}";
 
   # Secure Boot – vorher README → Secure Boot lesen (Firmware muss in den Setup Mode)
   my.secureBoot.enable = true;

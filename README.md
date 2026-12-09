@@ -20,7 +20,7 @@ Flake + Home Manager, nixpkgs-unstable.
 | VMs | QEMU/KVM, libvirt, virt-manager, swtpm (TPM für Windows 11), Mullvad-Kill-Switch, QEMU ohne root |
 | Gaming | Steam, Proton-GE, GameMode, Gamescope, MangoHud |
 | Verschlüsselung | age, sops-nix, VeraCrypt |
-| Backup | restic: `~/Documents` täglich auf externe Platte |
+| Backup | restic: `~/Documents` täglich, gespiegelt nach MEGA (MEGAcmd) |
 
 ## Struktur
 
@@ -40,7 +40,8 @@ modules/                   System (NixOS)
   gaming.nix               Steam & Co.
   yubikey.nix              YubiKey (pcscd, udev, Tools)
   secrets.nix              sops-nix – hier Secrets deklarieren
-  backup.nix               restic-Backup (Ziel: my.backup in hosts/desktop)
+  mega.nix                 MEGA-Ordner für Backup und Log-Archiv (my.mega.folder)
+  backup.nix               restic-Backup, Spiegel nach MEGA
   security.nix             USBGuard, Ruhezustand aus, Kernel-Härtung, Notabschaltung, USB-Wächter
   secureboot.nix           Secure Boot (lanzaboote)
   traces.nix               Logs, Verläufe, /tmp, Swap nur im RAM, keine Coredumps
@@ -64,7 +65,7 @@ secrets/                   verschlüsselte Secrets (siehe secrets/README.md)
 1. `flake.nix` → `username` und `hostname`
 2. `hosts/desktop/default.nix` → `my.gpu` (`"amd"`, `"nvidia"` oder `"intel"`)
 3. `home/git.nix` → Name und E-Mail für Git
-4. `hosts/desktop/default.nix` → `my.backup` (Ziel des Backups, siehe [Backup](#backup))
+4. `hosts/desktop/default.nix` → `my.mega.folder` (MEGA-Ordner für Backup und Logs, siehe [Backup](#backup))
 
 ## Installation
 
@@ -199,29 +200,57 @@ Einrichtung und Beispiele in [secrets/README.md](secrets/README.md), deklariert 
 
 ## Backup
 
-restic sichert `~/Documents` täglich auf eine externe Platte, verschlüsselt und mit
-Versionen (7 Tage, 4 Wochen, 12 Monate). Einstellungen: `my.backup` in `hosts/desktop/default.nix`.
+restic sichert `~/Documents` täglich, verschlüsselt und mit Versionen (7 Tage, 4 Wochen,
+12 Monate), nach `/var/lib/restic/documents` auf der Systemplatte. Nach jedem erfolgreichen
+Lauf wird das Repository nach MEGA gespiegelt (`modules/backup.nix`). MEGA bekommt nur, was
+restic schon verschlüsselt hat.
+
+Dokumente und [Log-Archiv](#log-archiv) liegen im selben MEGA-Ordner, `my.mega.folder` in
+`hosts/desktop/default.nix` (Standard `/Backups/<hostname>`):
+
+```
+/Backups/nixbox/documents/   restic-Repository
+/Backups/nixbox/logs/        Log-Archive
+```
 
 Einrichtung (einmalig):
 
-1. Externe Platte mit dem Dateisystem-Label **`Backup`** formatieren (z. B. ext4 oder exFAT).
-2. In `secrets.yaml` ein langes Zufallspasswort unter `restic/password` eintragen
-   (siehe [secrets/README.md](secrets/README.md)), danach `rebuild`. Solange `secrets.yaml`
-   fehlt, bleibt das Backup aus und der Build zeigt eine Warnung.
-3. Das Passwort **zusätzlich außerhalb des Rechners** aufbewahren, z. B. ausgedruckt.
+1. In `secrets.yaml` ein langes Zufallspasswort unter `restic/password` und die MEGA-Session
+   unter `mega/session` eintragen (siehe [secrets/README.md](secrets/README.md)), danach
+   `rebuild`. Solange `secrets.yaml` fehlt, bleibt das Backup aus und der Build zeigt eine Warnung.
+2. Das restic-Passwort **zusätzlich außerhalb des Rechners** aufbewahren, z. B. ausgedruckt.
    Liegt die KeePassXC-Datenbank selbst in `~/Documents`, steckt sie sonst nur im Backup,
    das ohne das Passwort nicht aufgeht.
 
-Ablauf: Platte einstecken und in PCManFM öffnen (sie wird unter `/run/media/<user>/Backup`
-eingehängt). Der tägliche Lauf startet nur, wenn sie eingehängt ist, sonst wird er übersprungen.
-Beim ersten Lauf legt restic das Repository selbst an.
+Beim ersten Lauf legt restic das Repository selbst an, und alles wird hochgeladen. Danach gehen
+nur noch neue Dateien zu MEGA, und was restic beim Aufräumen löscht, wird auch dort gelöscht.
+Klappt der Upload nicht (offline, Mullvad getrennt), holt der nächste Lauf ihn nach.
+
+**Schutzbremse:** Fehlt lokal plötzlich mehr als die Hälfte der Dateien (Repository gelöscht
+oder beschädigt), löscht der Spiegel bei MEGA nichts und meldet einen Fehler
+(`journalctl -u restic-mega-mirror`). Das kann auch nach einem sehr großen Aufräumen passieren:
+Ist lokal alles in Ordnung (`restic check`), den Spiegel einmal von Hand starten. Läuft er wieder
+in die Bremse, die übrigen Dateien im MEGA-Webinterface löschen.
 
 | Befehl | Wirkung |
 |---|---|
-| `sudo systemctl start restic-backups-documents` | Backup sofort starten |
-| `journalctl -u restic-backups-documents` | Protokoll (lief es? Fehler?) |
-| `sudo restic -r /run/media/$USER/Backup/restic --password-file /run/secrets/restic/password snapshots` | Gesicherte Stände anzeigen |
-| `… restore latest --target /tmp/restore` | Letzten Stand nach `/tmp/restore` zurückholen |
+| `sudo systemctl start restic-backups-documents` | Backup sofort starten (spiegelt danach nach MEGA) |
+| `journalctl -u restic-backups-documents -u restic-mega-mirror` | Protokoll (lief es? Fehler?) |
+| `sudo systemctl start restic-mega-mirror` | Nur nach MEGA spiegeln |
+| `sudo restic -r /var/lib/restic/documents --password-file /run/secrets/restic/password snapshots` | Gesicherte Stände anzeigen |
+| `… restore latest --target ~/restore` | Letzten Stand nach `~/restore` zurückholen |
+
+**Aus MEGA wiederherstellen** (z. B. nach einem Plattenschaden): erst herunterladen, dann wie
+oben mit `-r ~/restore-repo/documents`. Nicht nach `/tmp`, das liegt im RAM.
+
+```sh
+mkdir ~/restore-repo
+mega-cmd                                   # MEGAcmd-Shell, darin:
+  login deine@mail.de                      #   fragt Passwort und ggf. 2FA-Code
+  get /Backups/nixbox/documents /home/<benutzer>/restore-repo/
+  logout                                   #   beendet nur diese neue Sitzung
+restic -r ~/restore-repo/documents snapshots   # fragt nach dem restic-Passwort
+```
 
 ## USBGuard
 
@@ -322,8 +351,9 @@ das den Rechner wach hält (z. B. ein Video), hält auch das auf.
 Bei jedem normalen Herunterfahren und Neustart (`modules/log-archive.nix`) werden gesammelt:
 Login-Zeiten (auch `sudo`), WLAN-Verbindungen, USB-Ereignisse und die Verläufe aus
 `/run/session-history`. Das Ganze wird komprimiert (meist wenige KB), mit dem Log-Schlüssel
-(`&logs` in `.sops.yaml`) verschlüsselt und nach MEGA in `/Logs/<hostname>/` hochgeladen.
-Voraussetzung: `mega/session` in `secrets.yaml`.
+(`&logs` in `.sops.yaml`) verschlüsselt und nach MEGA in `logs/` neben das Dokumente-Backup
+hochgeladen (`my.mega.folder`, siehe [Backup](#backup)). Voraussetzung: `mega/session` in
+`secrets.yaml`.
 
 - Klappt der Upload nicht (offline, Mullvad getrennt), bleibt die verschlüsselte Datei in
   `/var/lib/log-archive/outbox` und geht beim nächsten Herunterfahren mit.
@@ -331,11 +361,12 @@ Voraussetzung: `mega/session` in `secrets.yaml`.
   erreichbar ist, bis zu 2,5 Minuten.
 - Notabschaltung und USB-Wächter überspringen das Archiv.
 
-Lesen, z. B. unter NixOS. Den privaten Log-Schlüssel (`AGE-SECRET-KEY-PQ-1…`) aus KeePassXC
-einfügen, er bleibt unsichtbar und landet nicht in einer Datei:
+Lesen, z. B. unter NixOS: die Datei aus `/Backups/nixbox/logs/` herunterladen (MEGA-Webinterface
+oder `get` in `mega-cmd`, siehe [Backup](#backup)). Dann den privaten Log-Schlüssel
+(`AGE-SECRET-KEY-PQ-1…`) aus KeePassXC einfügen, er bleibt unsichtbar und landet nicht in einer
+Datei:
 
 ```sh
-mega-get /Logs/nixbox/2026-12-09_22-15-03.tar.zst.age .
 read -rs K    # Schlüssel einfügen, Enter
 mkdir logs && age -d -i <(echo "$K") 2026-12-09_22-15-03.tar.zst.age | tar --zstd -xf - -C logs
 unset K
