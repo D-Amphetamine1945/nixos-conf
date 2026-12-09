@@ -46,14 +46,18 @@ let
   };
 in
 {
-  systemd.user.tmpfiles.rules =
+  # Angewendet bei jeder Anmeldung und bei jedem `rebuild` (systemd-tmpfiles --user).
+  # Absichtlich nicht über systemd.user.tmpfiles von Home Manager: Das führt die Regeln auch
+  # beim Booten aus, vor der Anmeldung – dann gibt es %t (/run/user/<id>) noch nicht.
+  xdg.configFile."user-tmpfiles.d/traces.conf".text = lib.concatLines (
     lib.concatLists (
       lib.mapAttrsToList (home: ram: [
         "d %t/${ram} 0700 - - -"
         "L+ %h/${home} - - - - %t/${ram}" # ersetzt einen vorhandenen Ordner samt Inhalt
       ]) ramDirs
     )
-    ++ map (path: "R %h/${path}") leftovers;
+    ++ map (path: "R %h/${path}") leftovers
+  );
 
   # ── "Zuletzt verwendet" aus ─────────────────────────────────────────
   # GTK-Programme (Dateidialoge, PCManFM, GNOME Text Editor …) führen sonst eine Liste in

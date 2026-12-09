@@ -1,0 +1,1 @@
+- USB-Verhalten bei Lock-Screen zu WiFi-Verbindungsabbrüchen erweitern (e.g. mind 5-15 Minuten ohne Verbindung = Shutdown)
