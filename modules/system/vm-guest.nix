@@ -65,6 +65,22 @@ in
       systemd.user.services.vmware-user =
         x11SessionService "VMware: Zwischenablage mit dem Host (vmware-user)"
           "${config.security.wrapperDir}/vmware-user-suid-wrapper";
+
+      # Drag & Drop mit dem Host braucht den Mount /run/vmblock-fuse. Das VMware-Modul hängt ihn
+      # als Typ "fuse" ein, dafür sucht mount das Programm mount.fuse. Das gibt es seit
+      # nixpkgs Oktober 2026 nicht mehr (fuse2 entfernt), der Mount scheitert dann beim
+      # rebuild mit "wrong fs type". mount.fuse3 kann dasselbe; hier unter beiden Namen.
+      # Entfernen, sobald https://github.com/NixOS/nixpkgs/pull/581265 in nixpkgs ist
+      # (dann reicht fuse3 allein).
+      system.fsPackages = [
+        pkgs.fuse3
+        (pkgs.runCommand "mount.fuse-via-fuse3" { } ''
+          helper=${lib.getBin pkgs.fuse3}/bin/mount.fuse3
+          test -x $helper
+          mkdir -p $out/bin
+          ln -s $helper $out/bin/mount.fuse
+        '')
+      ];
     })
 
     (lib.mkIf (vm == "virtualbox") {
