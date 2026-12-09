@@ -9,3 +9,6 @@ keys.txt
 *.key
 
 .direnv/
+
+
+secrets/machine_keys/*
