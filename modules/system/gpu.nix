@@ -1,4 +1,6 @@
 # Grafiktreiber – gesteuert über `my.gpu` in hosts/desktop/default.nix
+# In einer VM (my.vmGuest) gibt es die echte Grafikkarte nicht; dann nur der Treiber der
+# VM (modules/system/vm-guest.nix).
 {
   config,
   lib,
@@ -6,7 +8,7 @@
   ...
 }:
 let
-  gpu = config.my.gpu;
+  gpu = if config.my.vmGuest == "none" then config.my.gpu else "vm";
 in
 {
   options.my.gpu = lib.mkOption {

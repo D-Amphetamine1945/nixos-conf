@@ -40,6 +40,20 @@ let
 in
 {
   config = lib.mkMerge [
+    # Grafiktreiber der VM schon im initrd: Sonst findet die Passwortabfrage beim Booten
+    # (Plymouth) keinen Bildschirm und wartet bis zu 8 s, bevor sie erscheint.
+    {
+      boot.initrd.kernelModules =
+        {
+          vmware = [ "vmwgfx" ];
+          virtualbox = [ "vmwgfx" ]; # Grafikadapter VMSVGA (Standard)
+          qemu = [ "virtio_gpu" ];
+          hyperv = [ "hyperv_drm" ];
+          none = [ ];
+        }
+        .${vm};
+    }
+
     (lib.mkIf (vm == "vmware") {
       virtualisation.vmware.guest = {
         enable = true;

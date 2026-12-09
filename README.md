@@ -186,7 +186,7 @@ Neuer Schalter: in `modules/features.nix` anlegen, im Modul mit `lib.mkIf` nutze
 | `bash scripts/install.sh` | [Optionale Programme](#optionale-programme) an-/abschalten und anwenden |
 | `update` | Pakete aktualisieren (flake.lock) und anwenden |
 | `nh clean all` | Alte Generationen löschen (läuft auch automatisch) |
-| `sudo nixos-rebuild switch --rollback` | Vorherige Generation (alternativ im Bootmenü wählen) |
+| `sudo nixos-rebuild switch --rollback` | Vorherige Generation (alternativ im Bootmenü wählen: steht nur 1 s, beim Start eine Pfeiltaste drücken, dann bleibt es stehen) |
 | `fwupdmgr update` | Firmware-Updates |
 | `edit datei.txt` | Datei im Texteditor öffnen (auch `$EDITOR`; ohne Desktop: nano) |
 
