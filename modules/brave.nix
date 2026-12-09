@@ -21,6 +21,13 @@ in
 {
   environment.etc."brave/policies/managed/policies.json".text = builtins.toJSON {
     ExtensionInstallForcelist = map (id: "${id};${webstore}") extensions;
+    # Nur diese Erweiterungen, keine weiteren (auch nicht per Klick auf einer Webseite).
+    # Weitere: ID oben in `extensions` eintragen.
+    ExtensionInstallBlocklist = [ "*" ];
+    ExtensionInstallAllowlist = extensions;
+
+    # Nur HTTPS: Unverschlüsselte Seiten erst nach einer Warnung ("Trotzdem fortfahren")
+    HttpsOnlyMode = "force_enabled";
 
     # ── Brave-Funktionen aus ──────────────────────────────────────────
     BraveRewardsDisabled = true;

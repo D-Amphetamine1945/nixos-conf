@@ -109,7 +109,8 @@ in
       pkgs.age
       pkgs.megacmd
     ];
-    serviceConfig = {
+    # Eingeschränkt wie der Backup-Spiegel (mega.nix)
+    serviceConfig = config.my.mega.serviceHardening // {
       Type = "oneshot";
       RemainAfterExit = true;
       ExecStart = "${pkgs.coreutils}/bin/true";
@@ -117,6 +118,9 @@ in
       TimeoutStopSec = "150s";
       RuntimeDirectory = "log-archive"; # /run/log-archive: Arbeitsordner, MEGAcmd-Daten
       StateDirectory = "log-archive"; # /var/lib/log-archive: nur verschlüsselte Archive
+      # Einziges Sonderrecht: fremde Dateien lesen. Die Verläufe in /run/session-history
+      # gehören deinem Benutzer (0700), root käme sonst nicht heran.
+      CapabilityBoundingSet = [ "CAP_DAC_READ_SEARCH" ];
     };
   };
 }

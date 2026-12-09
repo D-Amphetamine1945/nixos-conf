@@ -106,6 +106,7 @@ in
       description = ''
         restic-Repository. Standard: auf der Systemplatte, von dort nach MEGA gespiegelt.
         Auch möglich: Ordner auf externer Platte (dann mountPoint setzen), sftp:…, rest:…, s3:…
+        Nicht unter /home: Der Spiegel nach MEGA sieht /home nicht (mega.nix).
       '';
     };
 
@@ -184,7 +185,8 @@ in
             pkgs.gawk
             pkgs.megacmd
           ];
-          serviceConfig = {
+          # Eingeschränkt (mega.nix): liest nur das Repository, sieht /home nicht
+          serviceConfig = config.my.mega.serviceHardening // {
             Type = "oneshot";
             ExecStart = mirror;
             RuntimeDirectory = "restic-mega-mirror"; # /run/…: MEGAcmd-Daten, Dateilisten

@@ -20,7 +20,18 @@
   # wird. Bei Fehlalarmen (README → Spuren & Notfall) hier ausschalten:
   # my.usbLockGuard.enable = false;
 
-  # Wert aus der bei der Installation generierten configuration.nix übernehmen
-  # und danach NIE wieder ändern (steuert Datenformate, nicht die NixOS-Version).
+  # Notabschaltung nach 5 falschen Passwörtern bei gesperrtem Bildschirm
+  # (README → Sperrbildschirm-Wächter). Anzahl ändern oder ausschalten:
+  # my.lockscreenGuard.maxAttempts = 5;
+  # my.lockscreenGuard.enable = false;
+  # Duress-Passwort: erst den Hash in secrets.yaml unter duress/password eintragen, dann:
+  # my.lockscreenGuard.duress = true;
+
+  # RAM-Verschlüsselung (AMD SME, README-Security.md → Kaltstart). Bleibt der Bildschirm
+  # nach dem Start schwarz: im Bootmenü die vorherige Generation wählen, dann:
+  # my.memoryEncryption.enable = false;
+
+  # Setzt scripts/hardware-config.sh aus der configuration.nix des Installers.
+  # Danach NIE wieder ändern (steuert Datenformate, nicht die NixOS-Version).
   system.stateVersion = "26.11";
 }

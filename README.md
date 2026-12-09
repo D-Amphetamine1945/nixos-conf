@@ -9,8 +9,8 @@ Flake + Home Manager, nixpkgs-unstable.
 |---|---|
 | Desktop | Hyprland (Lua-Config), greetd + tuigreet, Waybar, Fuzzel, Mako, hyprlock, hypridle, hyprpaper, hyprpolkitagent, Power-Menü, Nachtlicht (hyprsunset) |
 | Apps | Brave, Mullvad Browser, KeePassXC, VeraCrypt, Signal, Element, Vesktop (Vencord), AyuGram, MEGAcmd, Claude Code, VS Code, Notion (Web-App), OBS Studio, GNOME Text Editor (`$EDITOR`) |
-| Sicherheit | Secure Boot (lanzaboote), USBGuard, Ruhezustand (Hibernation) aus, MAC-Randomisierung, Mullvad verbindet beim Booten |
-| Spuren | Logs, Verläufe, `/tmp`, Swap und Vorschaubilder nur im RAM, Log-Archiv verschlüsselt zu MEGA, Notabschaltung (Tastenkürzel, USB bei gesperrtem Bildschirm), automatisch sperren und herunterfahren |
+| Sicherheit | Secure Boot (lanzaboote), USBGuard, RAM-Verschlüsselung (AMD SME), LUKS-Schlüssel beim Ausschalten gelöscht, Ruhezustand (Hibernation) aus, MAC-Randomisierung, Mullvad verbindet beim Booten, MEGAcmd-Dienste eingeschränkt. Hintergrund: [README-Security.md](README-Security.md) |
+| Spuren | Logs, Verläufe, `/tmp`, Swap und Vorschaubilder nur im RAM, Log-Archiv verschlüsselt zu MEGA, Notabschaltung (Tastenkürzel, USB bei gesperrtem Bildschirm, falsche Passwörter oder Duress-Passwort am Sperrbildschirm), automatisch sperren und herunterfahren |
 | Dateien & Medien | PCManFM, xarchiver (+ unrar), imv (Bilder), zathura (PDF), mpv |
 | Terminal | Ghostty, zsh + Starship, bat, btop, htop, ripgrep, fd, git, gh, fastfetch (Alias `neofetch`) |
 | Entwicklung | Rust (cargo, rustc, clippy, rustfmt, rust-analyzer), Node.js + npm, TypeScript, tsx, nodemon, pnpm, ESLint, Prettier, Python + uv + ruff, direnv + nix-direnv, nix-ld |
@@ -26,6 +26,8 @@ Flake + Home Manager, nixpkgs-unstable.
 
 ```
 flake.nix                  Einstiegspunkt – Benutzername & Hostname hier
+README-Security.md         Angriffe mit Zugriff auf den Rechner: DMA, Kaltstart
+scripts/hardware-config.sh Hardware-Config + Verschlüsselung nach der Installation übernehmen
 theme/gogh.nix             Farbpalette – alle Farben kommen von hier
 hosts/desktop/             Rechner-spezifisch (GPU, Hardware, stateVersion)
 modules/                   System (NixOS)
@@ -40,9 +42,10 @@ modules/                   System (NixOS)
   gaming.nix               Steam & Co.
   yubikey.nix              YubiKey (pcscd, udev, Tools)
   secrets.nix              sops-nix – hier Secrets deklarieren
-  mega.nix                 MEGA-Ordner für Backup und Log-Archiv (my.mega.folder)
+  mega.nix                 MEGA-Ordner für Backup und Log-Archiv, Einschränkungen der MEGAcmd-Dienste
   backup.nix               restic-Backup, Spiegel nach MEGA
-  security.nix             USBGuard, Ruhezustand aus, Kernel-Härtung, Notabschaltung, USB-Wächter
+  security.nix             USBGuard, Ruhezustand aus, Kernel-Härtung, RAM-Verschlüsselung,
+                           LUKS-Schlüssel löschen, Notabschaltung, USB- und Sperrbildschirm-Wächter
   secureboot.nix           Secure Boot (lanzaboote)
   traces.nix               Logs, Verläufe, /tmp, Swap nur im RAM, keine Coredumps
   log-archive.nix          Logs beim Herunterfahren verschlüsselt zu MEGA
@@ -75,29 +78,29 @@ secrets/                   verschlüsselte Secrets (siehe secrets/README.md)
    - Partitionen: „Festplatte löschen“ + **„System verschlüsseln“** (Full-Disk-Encryption, LUKS)
      und **„Kein Swap“**. Swap übernimmt zram im RAM (siehe [Spuren & Notfall](#spuren--notfall));
      verschlüsselter Swap auf der Platte bräuchte einen Schlüssel, der unverschlüsselt auf der
-     Boot-Partition läge.
+     Boot-Partition läge. Hat der Installer trotzdem Swap oder ein Keyfile angelegt, sagt das
+     Skript in Schritt 3, was zu tun ist.
 2. Nach dem Neustart das Repo holen:
    ```sh
    nix-shell -p git
    git clone https://github.com/D-Amphetamine1945/nixos-conf.git ~/nixos-conf
    cd ~/nixos-conf
    ```
-3. **Hardware-Config übernehmen** (ersetzt den Platzhalter):
+3. **Hardware-Config erzeugen** (ersetzt den Platzhalter, ohne sudo starten, es fragt selbst):
    ```sh
-   cp /etc/nixos/hardware-configuration.nix hosts/desktop/
+   bash scripts/hardware-config.sh
    ```
-   - **Bei Verschlüsselung (FDE) wichtig:** Der Installer schreibt einige Boot-Zeilen nur in
-     seine eigene `configuration.nix`. Diese Zeilen anzeigen:
-     ```sh
-     grep -nE 'luks|initrd|efiSysMountPoint' /etc/nixos/configuration.nix
-     ```
-     Treffer, die nicht schon in `hosts/desktop/hardware-configuration.nix` stehen, dort ans
-     Ende (vor die letzte `}`) kopieren: `boot.initrd.luks.devices."luks-…"` der
-     Systempartition und ggf. `boot.loader.efi.efiSysMountPoint`. Fehlen sie, fragt das System
-     beim Booten nicht nach dem Passwort.
-     **Nicht** kopieren: `boot.initrd.secrets` (Keyfile) und alles zu Swap. Der Build bricht
-     sonst mit einer Erklärung ab (`modules/traces.nix`).
-   - `system.stateVersion` aus `/etc/nixos/configuration.nix` in `hosts/desktop/default.nix` übernehmen.
+   Das Skript erkennt die Hardware (`nixos-generate-config`) und ergänzt, was der Installer bei
+   „System verschlüsseln“ nur in seine eigene `/etc/nixos/configuration.nix` schreibt:
+   - die LUKS-Zeile der Systempartition (`boot.initrd.luks.devices."luks-…"`). Ohne sie fragt
+     das System beim Booten nicht nach dem Passwort und startet nicht.
+   - `boot.loader.efi.efiSysMountPoint`, falls die EFI-Partition unter `/boot/efi` hängt.
+   - `system.stateVersion` in `hosts/desktop/default.nix`.
+
+   Bewusst **nicht** übernommen: Keyfiles (`boot.initrd.secrets`) und verschlüsselter Swap. Ein
+   Keyfile läge unverschlüsselt auf der Boot-Partition. Öffnet ein Keyfile des Installers die
+   Systempartition, warnt das Skript und zeigt den Befehl, um es zu entfernen. Es zeigt am Ende,
+   was es eingetragen hat. Mehrfach ausführen schadet nicht.
 4. **Wichtig für Flakes:** neue Dateien müssen in Git bekannt sein:
    ```sh
    git add -A
@@ -150,6 +153,9 @@ Diese Einstellungen lassen sich nicht deklarativ setzen:
   - Shields → „Tracker & Werbung blockieren“ auf **Aggressiv**
   - Einstellungen → Datenschutz → **„Do Not Track“** an
   - Optional: Darstellung → Design **GTK**, damit Brave die Gogh-Farben übernimmt
+  - Schon per Richtlinie gesetzt, u. a.: nur die Erweiterungen aus `modules/brave.nix` (weitere
+    lassen sich nicht installieren, ID dort eintragen) und nur HTTPS (`http://`-Seiten erst nach
+    einer Warnung)
 - **KeePassXC** → Einstellungen → Allgemein → Benutzeroberfläche → Design **„Klassisch“** (dann gelten die Gogh-Farben aus Qt)
 - **Mullvad VPN** → nichts zu tun, wenn die Kontonummer in `secrets.yaml` unter
   `mullvad/account` steht: Mullvad meldet sich beim Booten selbst an und verbindet sich, noch
@@ -296,7 +302,7 @@ Einrichtung nach der Installation (einmalig):
 1. Prüfen, ob die Schlüssel erzeugt und vorbereitet sind:
    ```sh
    sudo sbctl status              # "Installed: ✓ sbctl is installed"
-   sudo ls /boot/loader/keys/auto # PK.auth  KEK.auth  db.auth
+   sudo ls /boot/loader/keys/auto # PK.auth  KEK.auth  db.auth (bzw. /boot/efi/loader/…)
    ```
    Fehlt etwas: `systemctl status generate-sb-keys prepare-sb-auto-enroll`.
 2. Neustarten und ins BIOS/UEFI (meist `Entf` oder `F2`). Unter Secure Boot den **Setup Mode**
@@ -376,17 +382,19 @@ Darin: `info.txt` (Start/Ende), `logins.log`, `wifi.log`, `usb.log` und `history
 
 ### Notabschaltung
 
-`Super + Strg + Alt + Escape` (geht auch auf dem Sperrbildschirm) oder der USB-Wächter: Der
-Rechner geht sofort aus. Alle Programme werden beendet, die Platten ausgehängt und die
-LUKS-Schlüssel aus dem RAM gelöscht. Das dauert wenige Sekunden. Ungespeichertes geht verloren,
-das Log-Archiv entfällt.
+`Super + Strg + Alt + Escape` (geht auch auf dem Sperrbildschirm), der USB-Wächter oder der
+[Sperrbildschirm-Wächter](#sperrbildschirm-wächter): Der Rechner geht sofort aus. Alle Programme
+werden beendet, die Platten ausgehängt und die LUKS-Schlüssel aus dem RAM gelöscht, auch der
+der Systempartition. Das dauert wenige Sekunden. Ungespeichertes geht verloren, das Log-Archiv
+entfällt.
 
 **RAM:** Der Kernel überschreibt jeden freigegebenen Speicher sofort mit Nullen
 (`init_on_free=1`). Beim Herunterfahren wird der Speicher aller Programme frei, Passwort-Datenbank,
-Browser-Inhalte und Schlüssel sind danach also weg. Ganz leer ist der RAM trotzdem nicht: Was der
-Kernel bis zum Schluss selbst hält, bleibt bis zum Stromverlust stehen. RAM-Bausteine halten
-ihren Inhalt nach dem Ausschalten noch Sekunden bis Minuten. Wer sie in dieser Zeit mit
-Spezialwerkzeug ausliest (Cold-Boot-Angriff), findet Reste.
+Browser-Inhalte und Schlüssel sind danach also weg. Zum Schluss hängt systemd die Systempartition
+aus einem kleinen System im RAM aus und schließt ihr LUKS-Gerät, dabei wird dessen Schlüssel
+gelöscht. Gegen das Auslesen der RAM-Riegel direkt nach dem Ausschalten (Kaltstart-Angriff),
+auch wenn jemand einfach den Strom abschaltet, hilft die RAM-Verschlüsselung. Die muss im BIOS
+eingeschaltet werden: [README-Security.md → Kaltstart](README-Security.md#kaltstart-angriff-cold-boot).
 
 ### USB-Wächter
 
@@ -407,6 +415,36 @@ die USBGuard blockiert.
 
 Ob der Wächter ausgelöst hat, lässt sich hinterher nicht sehen: Die Meldung steht nur im
 Journal, und das ist nach der Notabschaltung weg.
+
+Thunderbolt-/USB4-Geräte sieht der USB-Wächter nicht, siehe
+[README-Security.md → DMA](README-Security.md#dma-angriff-über-thunderbolt--usb4).
+
+### Sperrbildschirm-Wächter
+
+Bei gesperrtem Bildschirm (`modules/security.nix`):
+
+- **5 falsche Passwörter:** Notabschaltung. Es zählen hyprlock und die Text-Konsolen
+  (`Strg+Alt+F2` …) zusammen, denn die sind auch bei gesperrtem Bildschirm erreichbar. Nach dem
+  Entsperren beginnt die nächste Sperre wieder bei 0. Leere Eingaben zählen nicht.
+- **Duress-Passwort** (optional): ein zweites Passwort, das nicht entsperrt, sondern sofort
+  ausschaltet. Für den Fall, dass dich jemand zwingt, den Rechner zu entsperren. hyprlock meldet
+  ein falsches Passwort, Sekunden später ist der Rechner aus.
+
+Das richtige Passwort entsperrt immer, auch nach Fehlversuchen. Nicht gezählt werden falsche
+Passwörter, solange der Bildschirm nicht gesperrt ist (`sudo`, Login nach dem Start).
+
+**Duress-Passwort einrichten:**
+
+1. Ein Passwort ausdenken, das sich von deinem Login-Passwort unterscheidet (ist es gleich,
+   entsperrt es einfach). Hash erzeugen: `mkpasswd -m yescrypt`.
+2. Hash in `secrets.yaml` unter `duress/password` eintragen
+   ([secrets/README.md](secrets/README.md), Abschnitt 7).
+3. In `hosts/desktop/default.nix` `my.lockscreenGuard.duress = true;` setzen, dann `rebuild`.
+4. Testen: alles speichern, `Super + L`, Duress-Passwort eingeben. Der Rechner muss ausgehen.
+
+**Einstellen** in `hosts/desktop/default.nix`: Anzahl mit `my.lockscreenGuard.maxAttempts = 3;`,
+abschalten mit `my.lockscreenGuard.enable = false;`. Wie beim USB-Wächter lässt sich hinterher
+nicht sehen, ob er ausgelöst hat.
 
 ## VMs
 

@@ -109,6 +109,8 @@ user:
   password: '$y$j9T$…'                     # Login-Passwort, siehe Abschnitt 6
 root:
   password: '$y$j9T$…'
+duress:
+  password: '$y$j9T$…'                     # optional: Duress-Passwort, siehe Abschnitt 7
 ```
 
 Danach `git add secrets/secrets.yaml`. Die Datei ist verschlüsselt und darf ins Repo.
@@ -171,6 +173,23 @@ eingetragen ist, gilt beim nächsten `rebuild` das Passwort aus `secrets.yaml`.
 
 Die vorherige Generation im Bootmenü hilft hier **nicht**: Sie stellt das alte Passwort nicht
 wieder her.
+
+## 7. Duress-Passwort (optional)
+
+Wird es bei gesperrtem Bildschirm eingegeben, geht der Rechner sofort aus
+(README → Sperrbildschirm-Wächter). Wie bei den Login-Passwörtern steht nur der Hash in
+`secrets.yaml`, unter `duress/password` (in `'…'`):
+
+```sh
+mkpasswd -m yescrypt      # NixOS
+openssl passwd -6         # Windows (Git Bash)
+```
+
+Erst eintragen, dann in `hosts/desktop/default.nix` `my.lockscreenGuard.duress = true;` setzen
+und `rebuild`. Ohne den Eintrag fehlt sops-nix der Wert. Anders als die übrigen Secrets ist
+dieser Hash für deinen Benutzer lesbar, weil hyprlock als dein Benutzer prüft. Ein Programm
+unter deinem Konto erfährt daraus nur, dass es ein Duress-Passwort gibt, und könnte höchstens
+versuchen, es offline zu erraten. Deshalb kein kurzes Passwort nehmen.
 
 ## Notfall
 

@@ -1,11 +1,12 @@
 # ⚠ PLATZHALTER ⚠
 #
 # Diese Datei MUSS auf dem Zielrechner ersetzt werden, sonst bootet das System nicht
-# richtig (falsche Partitionen/Kernelmodule). Siehe README → Installation.
+# richtig (falsche Partitionen/Kernelmodule). Siehe README → Installation, Schritt 3:
 #
-#   Bestehendes NixOS:  sudo nixos-generate-config --show-hardware-config > hosts/desktop/hardware-configuration.nix
-#   Neuinstallation:    sudo nixos-generate-config --root /mnt
-#                       cp /mnt/etc/nixos/hardware-configuration.nix hosts/desktop/
+#   bash scripts/hardware-config.sh
+#
+# Das Skript erkennt die Hardware und übernimmt die Verschlüsselung (LUKS) aus dem
+# grafischen Installer.
 #
 # Die Werte unten entsprechen den Partitions-Labels aus dem NixOS-Handbuch
 # ("nixos" + "boot") und existieren nur, damit die Config auswertbar ist.
