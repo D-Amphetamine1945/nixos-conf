@@ -18,6 +18,17 @@
 let
   vm = config.my.vmGuest;
 
+  # Grafiktreiber der VM
+  gpuDriver =
+    {
+      vmware = "vmwgfx";
+      virtualbox = "vmwgfx"; # Grafikadapter VMSVGA (Standard)
+      qemu = "virtio_gpu";
+      hyperv = "hyperv_drm";
+      none = null;
+    }
+    .${vm};
+
   # Dienst in der Hyprland-Sitzung für Gast-Werkzeuge, die nur X11 können. Ohne die
   # Variablen würde GTK Wayland nehmen, und die X11-Zwischenablage bliebe leer.
   x11SessionService = description: exec: {
@@ -43,16 +54,20 @@ in
     # Grafiktreiber der VM schon im initrd: Sonst findet die Passwortabfrage beim Booten
     # (Plymouth) keinen Bildschirm und wartet bis zu 8 s, bevor sie erscheint.
     {
-      boot.initrd.kernelModules =
-        {
-          vmware = [ "vmwgfx" ];
-          virtualbox = [ "vmwgfx" ]; # Grafikadapter VMSVGA (Standard)
-          qemu = [ "virtio_gpu" ];
-          hyperv = [ "hyperv_drm" ];
-          none = [ ];
-        }
-        .${vm};
+      boot.initrd.kernelModules = lib.optional (gpuDriver != null) gpuDriver;
     }
+
+    # Mit vmwgfx wirft Hyprland jedes Programm raus, das auf der GPU zeichnet (Ghostty,
+    # hyprpaper, Qt-Apps wie AyuGram, Electron, mpv …): "invalid arguments for
+    # wl_surface.attach" bzw. "Broken pipe". Ursache ist ein Fehler in Hyprland, der Patch
+    # behebt ihn für alle Programme. Details im Kopf der Patch-Datei.
+    # Hyprland wird dafür in der VM selbst gebaut (nicht aus dem Cache): Der erste rebuild
+    # dauert dann ein paar Minuten länger. Echte Hardware nimmt weiter das fertige Paket.
+    (lib.mkIf (gpuDriver == "vmwgfx") {
+      programs.hyprland.package = pkgs.hyprland.overrideAttrs (old: {
+        patches = (old.patches or [ ]) ++ [ ./vm-guest/hyprland-vmwgfx.patch ];
+      });
+    })
 
     (lib.mkIf (vm == "vmware") {
       virtualisation.vmware.guest = {

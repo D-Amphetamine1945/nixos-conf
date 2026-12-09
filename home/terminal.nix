@@ -13,44 +13,15 @@ let
   # Nerd-Font-Symbol aus Codepoint (z. B. nf "f313" = NixOS-Schneeflocke)
   nf = code: builtins.fromJSON ''"\u${code}"'';
 
-  # Starship: Text als Insel mit runden Enden. Farben aus der Palette unten.
+  # Starship: Text als Block mit schrägen Kanten (Parallelogramm). Farben aus der Palette unten.
   pill =
     bg: fg: text:
-    "[${nf "e0b6"}](${bg})[${text}](bg:${bg} fg:${fg})[${nf "e0b4"}](${bg}) ";
-
-  # Ghostty in VMware/VirtualBox (Grafiktreiber vmwgfx): Hyprland kann dort die GPU-Puffer
-  # (dmabuf) von OpenGL-Programmen nicht übernehmen und trennt sie sofort. Ghostty endet dann
-  # mit "Broken pipe" bzw. "Lost connection to Wayland compositor". In dem Fall zeichnet
-  # Ghostty auf der CPU (Mesa llvmpipe); Hyprland selbst nutzt die Grafik weiter. Auf echter
-  # Hardware ändert sich nichts. https://github.com/hyprwm/aquamarine/issues/360
-  # Menüeintrag, D-Bus- und systemd-Start zeigen ebenfalls auf diesen Starter.
-  ghostty = pkgs.symlinkJoin {
-    name = "ghostty-${pkgs.ghostty.version}";
-    paths = [ pkgs.ghostty ];
-    nativeBuildInputs = [ pkgs.makeWrapper ];
-    postBuild = ''
-      wrapProgram $out/bin/ghostty \
-        --run 'if [ -e /sys/module/vmwgfx ]; then export LIBGL_ALWAYS_SOFTWARE=1; fi'
-
-      for f in $out/share/applications/*.desktop $out/share/dbus-1/services/*.service \
-        $out/share/systemd/user/*.service; do
-        [ -L "$f" ] || continue
-        orig=$(readlink -f "$f")
-        rm "$f"
-        sed 's|${pkgs.ghostty}/bin/ghostty|'"$out"'/bin/ghostty|g' "$orig" > "$f"
-      done
-    '';
-    passthru = {
-      inherit (pkgs.ghostty) shell_integration terminfo vim;
-    };
-    inherit (pkgs.ghostty) meta;
-  };
+    "[${nf "e0ba"}](${bg})[${text}](bg:${bg} fg:${fg})[${nf "e0bc"}](${bg}) ";
 in
 {
   # ── Ghostty mit Rosé-Pine-Theme ─────────────────────────────────────
   programs.ghostty = {
     enable = true;
-    package = ghostty;
     enableZshIntegration = true;
     themes.${c.slug} = {
       palette = lib.imap0 (i: hex: "${toString i}=#${hex}") c.ansi;
@@ -68,7 +39,7 @@ in
       window-padding-y = 10;
       window-decoration = "none"; # Hyprland übernimmt die Rahmen
       window-padding-balance = true;
-      background-opacity = 0.88; # durchscheinend, Hyprland macht den Hintergrund unscharf
+      background-opacity = 0.75; # Glas, auch mit Fokus: Hyprland macht den Hintergrund unscharf
       cursor-style = "bar";
       confirm-close-surface = false;
     };
@@ -76,7 +47,7 @@ in
 
   # ── foot: Ersatz-Terminal (Super + Shift + Enter) ───────────────────
   # Zeichnet auf der CPU und braucht weder GTK noch OpenGL. Läuft deshalb auch, wenn Ghostty
-  # nicht startet (z. B. in einer VM ohne passende 3D-Grafik).
+  # einmal nicht startet (z. B. Grafikproblem nach einem Update).
   programs.foot = {
     enable = true;
     settings = {
@@ -85,7 +56,7 @@ in
         pad = "10x10";
       };
       colors-dark = {
-        alpha = 0.88; # durchscheinend wie Ghostty
+        alpha = 0.75; # Glas wie Ghostty
         background = c.background;
         foreground = c.foreground;
         cursor = "${c.background} ${c.cursor}"; # Text unter dem Cursor, Cursor
@@ -294,7 +265,7 @@ in
     defaultOptions = [
       "--height=45%"
       "--layout=reverse"
-      "--border=rounded"
+      "--border=sharp"
       "--info=inline-right"
       "--prompt='${nf "f002"}  '"
       "--pointer=▌"

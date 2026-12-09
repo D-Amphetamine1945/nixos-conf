@@ -130,7 +130,7 @@ in
         inner-pad = 8;
       };
       colors = {
-        background = "${c.background}d9"; # durchscheinend, Hyprland macht dahinter unscharf
+        background = "${c.background}b3"; # Glas: Hyprland macht dahinter unscharf
         text = "${c.foreground}ff";
         prompt = "${c.accent}ff";
         placeholder = "${c.muted}ff";
@@ -143,7 +143,7 @@ in
       };
       border = {
         width = 2;
-        radius = 14;
+        radius = 6;
       };
     };
   };
@@ -153,12 +153,12 @@ in
     enable = true;
     settings = {
       font = "JetBrainsMono Nerd Font 11";
-      background-color = "${h c.background}d9"; # durchscheinend (Blur)
+      background-color = "${h c.background}b3"; # Glas (Blur)
       text-color = h c.foreground;
       border-color = h c.accent;
       progress-color = "over ${h c.deep}";
       border-size = 2;
-      border-radius = 12;
+      border-radius = 6;
       padding = "10";
       margin = "10";
       width = 360;

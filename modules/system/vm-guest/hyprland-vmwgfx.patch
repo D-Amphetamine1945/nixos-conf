@@ -1,0 +1,70 @@
+Hyprland in VMware/VirtualBox (Grafiktreiber vmwgfx): GPU-Programme funktionieren wieder
+
+vmwgfx importiert die Grafikpuffer (dmabuf) der Programme als TTM-Surface-Handles statt als
+GEM-Handles. Hyprland gibt sie per GEM_CLOSE frei, das scheitert mit EINVAL, Hyprland hält den
+Puffer für unbrauchbar und wirft das Programm raus ("invalid arguments for wl_surface.attach",
+"Broken pipe"). Betroffen ist alles, was auf der GPU zeichnet: Ghostty, hyprpaper, Qt-Apps
+(AyuGram), Electron, mpv, Xwayland. Der Patch gibt solche Handles mit DRM_VMW_UNREF_SURFACE frei.
+Auf anderen Grafikkarten ändert sich nichts (greift nur, wenn GEM_CLOSE scheitert und das Gerät
+vmwgfx ist).
+
+Fehler:   https://github.com/hyprwm/aquamarine/issues/360
+Vorlage:  https://github.com/omacom/omarchy-pkgs/pull/1416 (für 0.56.2), hier für 0.57.2 angepasst
+Eingebunden in modules/system/vm-guest.nix
+
+diff --git a/src/protocols/LinuxDMABUF.cpp b/src/protocols/LinuxDMABUF.cpp
+index 35bbb4a..eaa6487 100644
+--- a/src/protocols/LinuxDMABUF.cpp
++++ b/src/protocols/LinuxDMABUF.cpp
+@@ -5,6 +5,7 @@
+ #include "../helpers/MiscFunctions.hpp"
+ #include "../helpers/Format.hpp"
+ #include <sys/mman.h>
++#include <string_view>
+ #include <xf86drm.h>
+ #include <fcntl.h>
+ #include <sys/stat.h>
+@@ -271,6 +272,33 @@ void CLinuxDMABUFParamsResource::create(uint32_t id) {
+     m_createdBuffer = buf;
+ }
+ 
++// vmwgfx (VMware, VirtualBox VMSVGA) prime-imports surface-backed dmabufs as TTM surface
++// handles, not GEM handles, so GEM_CLOSE fails with EINVAL. The buffer was then rejected and
++// every GPU client got killed with "invalid arguments for wl_surface.attach".
++// Release such handles with DRM_VMW_UNREF_SURFACE. https://github.com/hyprwm/aquamarine/issues/360
++#ifndef DRM_VMW_UNREF_SURFACE
++#define DRM_VMW_UNREF_SURFACE 10
++#endif
++
++struct SVmwSurfaceArg { // struct drm_vmw_surface_arg
++    int32_t  sid;
++    uint32_t handleType;
++};
++
++static bool closeVmwgfxHandle(int fd, uint32_t handle) {
++    drmVersionPtr version = drmGetVersion(fd);
++    if (!version)
++        return false;
++
++    const bool isVmwgfx = version->name && std::string_view{version->name, (size_t)version->name_len} == "vmwgfx";
++    drmFreeVersion(version);
++    if (!isVmwgfx)
++        return false;
++
++    SVmwSurfaceArg arg = {.sid = (int32_t)handle, .handleType = 0};
++    return drmCommandWrite(fd, DRM_VMW_UNREF_SURFACE, &arg, sizeof(arg)) == 0;
++}
++
+ bool CLinuxDMABUFParamsResource::commence() {
+     if (!PROTO::linuxDma->m_mainDeviceFD.isValid())
+         return true;
+@@ -283,7 +311,8 @@ bool CLinuxDMABUFParamsResource::commence() {
+             return false;
+         }
+ 
+-        if (drmCloseBufferHandle(PROTO::linuxDma->m_mainDeviceFD.get(), handle)) {
++        if (drmCloseBufferHandle(PROTO::linuxDma->m_mainDeviceFD.get(), handle) &&
++            !closeVmwgfxHandle(PROTO::linuxDma->m_mainDeviceFD.get(), handle)) {
+             LOG(Log::ERR, "Failed to close dmabuf handle");
+             return false;
+         }

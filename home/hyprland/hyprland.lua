@@ -53,13 +53,14 @@ hl.env("HYPRCURSOR_SIZE", tostring(cursor.size))
 
 
 ---- AUSSEHEN & EINGABE ----
--- Stil: schwebende, stark gerundete Fenster mit Farbverlauf-Rand, weichem Schatten und
--- leichtem Leuchten; inaktive Fenster treten etwas zurück. Durchscheinende Flächen
--- (Terminal, Waybar, Launcher) zeigen den Hintergrund unscharf (Blur).
+-- Stil: Glas (Glassmorphism). Fenster liegen eng beieinander, nur leicht gerundet, mit
+-- Farbverlauf-Rand am aktiven und feiner heller Glaskante an den anderen. Inaktive Fenster
+-- werden durchscheinend und zeigen den Hintergrund unscharf (Blur), ebenso Terminal, Waybar,
+-- Launcher und Benachrichtigungen.
 hl.config({
     general = {
-        gaps_in     = 6,
-        gaps_out    = 14,
+        gaps_in     = 3, -- 6 px zwischen zwei Fenstern
+        gaps_out    = 6, -- zum Bildschirmrand und zur Waybar
         border_size = 2,
         col = {
             active_border   = { colors = { theme.active, theme.active2 }, angle = 45 },
@@ -71,30 +72,29 @@ hl.config({
     },
 
     decoration = {
-        rounding         = 14,
-        rounding_power   = 4,    -- Squircle (wie iOS/macOS) statt Kreisbogen
-        inactive_opacity = 0.94,
+        rounding         = 6,
+        inactive_opacity = 0.85, -- Glas: inaktive Fenster lassen den unscharfen Hintergrund durch
         dim_inactive     = true,
-        dim_strength     = 0.06,
+        dim_strength     = 0.05,
         dim_special      = 0.35, -- Scratchpad (Super + S): Rest abdunkeln
-        shadow = {
+        shadow = {               -- klein, damit er bei engen Lücken nicht auf Nachbarn fällt
             enabled        = true,
-            range          = 24,
+            range          = 12,
             render_power   = 3,
-            offset         = { 0, 6 },
+            offset         = { 0, 3 },
             color          = theme.shadow,
             color_inactive = theme.shadowInactive,
         },
         glow = {                 -- feines Leuchten in Akzentfarbe am aktiven Fenster
             enabled        = not vm,
-            range          = 10,
+            range          = 6,
             render_power   = 3,
             color          = theme.glow,
             color_inactive = theme.none,
         },
-        blur = {
+        blur = {                 -- Milchglas hinter allen durchscheinenden Flächen
             enabled           = true,
-            size              = vm and 4 or 7,
+            size              = vm and 4 or 8,
             passes            = vm and 1 or 3,
             noise             = 0.02,
             contrast          = 0.95,
@@ -258,10 +258,17 @@ hl.window_rule({
     dim_around = true,
 })
 
+hl.window_rule({
+    -- Videos und Bilder bleiben auch ohne Fokus deckend (kein Glas-Effekt)
+    name   = "opaque-media",
+    match  = { class = "^(mpv|imv)$" },
+    opaque = true,
+})
+
 
 ---- LAYER (Leiste, Launcher, Benachrichtigungen) ----
--- Unschärfe hinter den durchscheinenden Flächen; ganz transparente Pixel (Lücken um die
--- Waybar-Inseln) bleiben ausgespart.
+-- Unschärfe (Glas) hinter den durchscheinenden Flächen; ganz transparente Pixel (Rand um
+-- die Benachrichtigungen) bleiben ausgespart.
 for _, ns in ipairs({ "waybar", "launcher", "notifications" }) do
     hl.layer_rule({
         name         = "blur-" .. ns,

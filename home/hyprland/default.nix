@@ -31,7 +31,7 @@ let
     local theme = {
         active         = "${rgba c.accent "ee"}",
         active2        = "${rgba c.accentAlt "ee"}",
-        inactive       = "${rgba c.surface "aa"}",
+        inactive       = "${rgba c.foreground "26"}", -- feine helle Glaskante
         shadow         = "rgba(000000aa)",
         shadowInactive = "rgba(00000055)",
         glow           = "${rgba c.accent "38"}",
@@ -84,8 +84,9 @@ in
           halign = "center";
           valign = "center";
           outline_thickness = 2;
+          rounding = 6;
           outer_color = rgb c.accent;
-          inner_color = rgb c.surface;
+          inner_color = rgba c.surface "99"; # Glas über dem unscharfen Hintergrund
           font_color = rgb c.foreground;
           check_color = rgb c.warning;
           fail_color = rgb c.urgent;

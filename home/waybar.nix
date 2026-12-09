@@ -21,11 +21,6 @@ let
     in
     builtins.fromJSON (if n < 65536 then ''"\u${code}"'' else ''"\u${hi}\u${lo}"'');
 
-  # Terminal für Klicks; Ghostty, sonst foot (falls Ghostty z. B. in einer VM nicht startet)
-  terminal = pkgs.writeShellScript "waybar-terminal" ''
-    ghostty -e "$@" || exec foot "$@"
-  '';
-
   mullvadStatus = pkgs.writeShellScript "waybar-mullvad" ''
     s=$(mullvad status 2>/dev/null | head -n1)
     case "$s" in
@@ -197,24 +192,30 @@ in
     enable = true;
     systemd.enable = true; # startet automatisch mit Hyprland
 
-    # Schwebende Inseln (links, Mitte, rechts) mit Abstand zum Rand, durchscheinend; Hyprland
-    # macht den Hintergrund dahinter unscharf (Layer-Regel in hyprland.lua).
+    # Eine durchgehende Leiste am oberen Rand, ohne Abstand und ohne Rundung. Glas: durchscheinend,
+    # Hyprland macht den Hintergrund dahinter unscharf (Layer-Regel in hyprland.lua).
     settings.main = {
       layer = "top";
       position = "top";
-      height = 34;
-      spacing = 4;
-      margin-top = 8;
-      margin-left = 14;
-      margin-right = 14;
+      height = 32;
+      spacing = 0;
 
-      # Workspaces als Punkte, der aktive wird zur Pille
+      # Jeder Workspace hat sein Symbol: 1–5 Spielkarten, 6–10 Schachfiguren. Leere sind
+      # gedimmt, der aktive bekommt eine Akzentlinie, ein dringender wird rot (CSS unten).
       "hyprland/workspaces" = {
         format = "{icon}";
         format-icons = {
-          default = nf "f10c"; # Kreis
-          active = nf "f111"; # gefüllter Kreis
-          urgent = nf "f06a"; # Ausrufezeichen
+          "1" = nf "f08d1"; # Pik
+          "2" = nf "f08d0"; # Herz
+          "3" = nf "f08ce"; # Kreuz
+          "4" = nf "f08cf"; # Karo
+          "5" = nf "f18a1"; # Spielkarte (Joker)
+          "6" = nf "f0857"; # König
+          "7" = nf "f085a"; # Dame
+          "8" = nf "f085b"; # Turm
+          "9" = nf "f085c"; # Läufer
+          "10" = nf "f0858"; # Springer
+          default = nf "f0638"; # Kartenstapel (andere Workspaces)
         };
         persistent-workspaces."*" = 5;
       };
@@ -330,7 +331,7 @@ in
           warning = 80;
           critical = 90;
         };
-        on-click = "${terminal} ${pkgs.gdu}/bin/gdu -x /";
+        on-click = "ghostty -e ${pkgs.gdu}/bin/gdu -x /";
       };
 
       tray.spacing = 8;
@@ -351,70 +352,62 @@ in
         min-height: 0;
       }
 
+      /* Die Leiste selbst: Glas über die ganze Breite, unten eine feine helle Kante */
       window#waybar {
-        background: transparent;
+        background: alpha(${h c.background}, 0.55);
+        border-bottom: 1px solid alpha(${h c.foreground}, 0.08);
         color: ${h c.foreground};
-      }
-
-      /* Die drei Inseln */
-      .modules-left, .modules-center, .modules-right {
-        background: alpha(${h c.background}, 0.72);
-        border: 1px solid alpha(${h c.overlay}, 0.7);
-        border-radius: 14px;
-        padding: 0 6px;
       }
 
       tooltip {
-        background: alpha(${h c.background}, 0.95);
-        border: 1px solid ${h c.accent};
-        border-radius: 12px;
+        background: alpha(${h c.background}, 0.85);
+        border: 1px solid alpha(${h c.accent}, 0.6);
+        border-radius: 4px;
       }
       tooltip label { color: ${h c.foreground}; }
 
-      #workspaces { margin: 4px 0; }
+      /* Workspaces: über die volle Höhe, der aktive mit Akzent-Tönung und Linie unten */
       #workspaces button {
-        padding: 0 6px;
-        margin: 0 2px;
+        padding: 0 10px;
         color: ${h c.dim};
         background: transparent;
-        border-radius: 10px;
+        box-shadow: inset 0 -2px transparent;
         transition: all 0.3s cubic-bezier(0.05, 0.9, 0.1, 1.0);
       }
-      #workspaces button.persistent { color: ${h c.dim}; }
+      #workspaces button label { font-size: 15px; }
       #workspaces button:not(.empty) { color: ${h c.muted}; }
       #workspaces button:hover {
         color: ${h c.foreground};
-        background: alpha(${h c.accent}, 0.2);
-        box-shadow: none;
+        background: alpha(${h c.accent}, 0.12);
+        box-shadow: inset 0 -2px alpha(${h c.accent}, 0.5);
       }
       #workspaces button.active {
-        color: ${h c.background};
-        background: linear-gradient(90deg, ${h c.accent}, ${h c.accentAlt});
-        padding: 0 16px;
+        color: ${h c.accent};
+        background: linear-gradient(to top, alpha(${h c.accent}, 0.3), alpha(${h c.accent}, 0.05));
+        box-shadow: inset 0 -2px ${h c.accent};
       }
       #workspaces button.urgent {
-        color: ${h c.background};
-        background: ${h c.urgent};
+        color: ${h c.urgent};
+        background: alpha(${h c.urgent}, 0.2);
+        box-shadow: inset 0 -2px ${h c.urgent};
       }
 
-      #window, #clock, #custom-weather, #custom-mullvad, #network, #pulseaudio, #tray, #custom-power {
+      #window, #clock, #custom-weather, #custom-mullvad, #network, #pulseaudio, #tray {
         padding: 0 10px;
-        margin: 4px 0;
-        border-radius: 10px;
       }
       #window { color: ${h c.muted}; }
       #clock { font-weight: bold; }
 
-      /* CPU, RAM, Platte: eine Kapsel, innen enger */
+      /* CPU, RAM, Platte: eine getönte Glas-Kapsel, innen enger */
       #system {
-        margin: 4px 2px;
+        margin: 5px 4px;
         padding: 0 4px;
-        border-radius: 10px;
-        background: alpha(${h c.surface}, 0.8);
+        border-radius: 4px;
+        background: alpha(${h c.surface}, 0.5);
+        border: 1px solid alpha(${h c.foreground}, 0.06);
       }
       #cpu, #memory, #disk {
         padding: 0 6px;
-        border-radius: 8px;
         color: ${h c.success};
       }
 
@@ -429,11 +422,21 @@ in
       #custom-mullvad.connected   { color: ${h c.success}; }
       #custom-mullvad.connecting  { color: ${h c.warning}; }
       #custom-mullvad.disconnected { color: ${h c.urgent}; }
-      #custom-power                { color: ${h c.urgent}; padding-right: 14px; }
-      #custom-power:hover          { background: alpha(${h c.urgent}, 0.2); }
       #network:hover, #pulseaudio:hover, #custom-mullvad:hover, #clock:hover, #disk:hover {
         background: alpha(${h c.accent}, 0.15);
       }
+
+      /* Aus-Knopf: rote Glasfläche am rechten Rand über die volle Höhe, beim Zeigen kräftig */
+      #custom-power {
+        margin-left: 6px;
+        padding: 0 16px 0 15px;
+        font-size: 15px;
+        color: ${h c.background};
+        background: alpha(${h c.urgent}, 0.8);
+        box-shadow: inset 1px 0 alpha(${h c.foreground}, 0.25);
+        transition: all 0.2s ease;
+      }
+      #custom-power:hover { background: ${h c.urgent}; }
     '';
   };
 }
