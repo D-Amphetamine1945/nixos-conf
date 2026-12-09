@@ -161,6 +161,7 @@ local mod = "SUPER"
 hl.bind(mod .. " + RETURN", hl.dsp.exec_cmd(terminal))
 hl.bind(mod .. " + SHIFT + RETURN", hl.dsp.exec_cmd(terminal2))
 hl.bind(mod .. " + I",      hl.dsp.exec_cmd("einstellungen")) -- Bildschirme, Ton, Netzwerk, VPN
+hl.bind(mod .. " + A",      hl.dsp.exec_cmd("kontrollzentrum")) -- Zahnrad-Menü: Kamera, Mikrofon, VPN, Regler …
 hl.bind(mod .. " + SPACE",  hl.dsp.exec_cmd(menu))
 hl.bind(mod .. " + E",      hl.dsp.exec_cmd(fileManager))
 hl.bind(mod .. " + B",      hl.dsp.exec_cmd(browser))
@@ -269,7 +270,7 @@ hl.window_rule({
 ---- LAYER (Leiste, Launcher, Benachrichtigungen) ----
 -- Unschärfe (Glas) hinter den durchscheinenden Flächen; ganz transparente Pixel (Rand um
 -- die Benachrichtigungen) bleiben ausgespart.
-for _, ns in ipairs({ "waybar", "launcher", "notifications" }) do
+for _, ns in ipairs({ "waybar", "launcher", "notifications", "kontrollzentrum" }) do
     hl.layer_rule({
         name         = "blur-" .. ns,
         match        = { namespace = "^" .. ns .. "$" },
@@ -289,4 +290,11 @@ hl.layer_rule({
     name      = "slide-notifications",
     match     = { namespace = "^notifications$" },
     animation = "slide right",
+})
+
+hl.layer_rule({
+    -- Kontrollzentrum (Zahnrad in der Waybar, Super + A): klappt unter der Leiste herunter
+    name      = "slide-kontrollzentrum",
+    match     = { namespace = "^kontrollzentrum$" },
+    animation = "slide top",
 })

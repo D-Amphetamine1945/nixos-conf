@@ -31,39 +31,6 @@ let
     printf '{"text":"%s","class":"%s","tooltip":"%s"}\n' "$txt" "$cls" "''${s:-Mullvad-Dienst nicht erreichbar}"
   '';
 
-  # ── Kamera & Mikrofon (modules/security/camera-mic.nix) ─────────────
-  # Klick aufs Symbol öffnet dieses Menü. Die Einträge (id) gehören zu menu-actions unten.
-  camMicMenu = pkgs.writeText "waybar-camera-mic-menu.xml" ''
-    <?xml version="1.0" encoding="UTF-8"?>
-    <interface>
-      <object class="GtkMenu" id="menu">
-        <child>
-          <object class="GtkMenuItem" id="cam-on">
-            <property name="label">${nf "f0567"}  Kamera an (fragt nach dem Passwort)</property>
-          </object>
-        </child>
-        <child>
-          <object class="GtkMenuItem" id="cam-off">
-            <property name="label">${nf "f0568"}  Kamera aus</property>
-          </object>
-        </child>
-        <child>
-          <object class="GtkSeparatorMenuItem" id="sep"/>
-        </child>
-        <child>
-          <object class="GtkMenuItem" id="mic-on">
-            <property name="label">${nf "f036c"}  Mikrofon an</property>
-          </object>
-        </child>
-        <child>
-          <object class="GtkMenuItem" id="mic-off">
-            <property name="label">${nf "f036d"}  Mikrofon aus</property>
-          </object>
-        </child>
-      </object>
-    </interface>
-  '';
-
   # ── Wetter ──────────────────────────────────────────────────────────
   # Daten von Open-Meteo (frei, ohne Konto). Der Ort steht verschlüsselt in sops unter
   # weather/location ("Ort, Land"), damit er nicht im öffentlichen Repo steht. Das Skript
@@ -265,9 +232,7 @@ in
         "custom/mullvad"
         "network"
         "pulseaudio"
-      ]
-      ++ lib.optional osConfig.my.cameraMic.enable "custom/camera-mic"
-      ++ [
+        "custom/kontrollzentrum"
         "group/system"
         "tray"
         "custom/power"
@@ -326,21 +291,16 @@ in
         on-click = "pwvucontrol";
       };
 
-      # Kamera und Mikrofon: Symbole durchgestrichen = aus, rot = gerade in Benutzung.
-      # Details im Tooltip, Klick öffnet das Menü (camMicMenu oben).
-      "custom/camera-mic" = {
-        exec = "camera-mic-status";
+      # Zahnrad: Klick öffnet das Kontrollzentrum (home/kontrollzentrum), auch Super + A.
+      # Rot = Kamera oder Mikrofon gerade in Benutzung, gelb = „Wach bleiben“ an, Akzent = offen.
+      # Das Skript liefert nur Tooltip und Farbe (class), das Symbol kommt aus format.
+      "custom/kontrollzentrum" = {
+        format = nf "f013"; # Zahnrad
+        exec = "kontrollzentrum leiste";
         return-type = "json";
         interval = 3;
-        signal = 9; # `kamera`/`mikrofon` lassen sofort neu zeichnen
-        menu = "on-click";
-        menu-file = "${camMicMenu}";
-        menu-actions = {
-          cam-on = "kamera an";
-          cam-off = "kamera aus";
-          mic-on = "mikrofon an";
-          mic-off = "mikrofon aus";
-        };
+        signal = 9; # Kontrollzentrum, `kamera` und `mikrofon` lassen sofort neu zeichnen
+        on-click = "kontrollzentrum";
       };
 
       # CPU, Arbeitsspeicher und Platte als eine Kapsel (CSS: #system)
@@ -445,26 +405,26 @@ in
         box-shadow: inset 0 -2px ${h c.urgent};
       }
 
-      #window, #clock, #custom-weather, #custom-mullvad, #network, #pulseaudio, #custom-camera-mic, #tray {
+      #window, #clock, #custom-weather, #custom-mullvad, #network, #pulseaudio, #custom-kontrollzentrum, #tray {
         padding: 0 10px;
       }
 
-      /* Menü der Kamera-/Mikrofon-Schalter: Glas wie die Tooltips */
-      menu {
-        background: alpha(${h c.background}, 0.9);
-        border: 1px solid alpha(${h c.accent}, 0.6);
-        border-radius: 4px;
-        padding: 4px 0;
+      /* Zahnrad: offen wie ein aktiver Workspace, das Kontrollzentrum hängt direkt darunter */
+      #custom-kontrollzentrum {
+        padding: 0 12px;
+        font-size: 15px;
+        color: ${h c.muted};
+        box-shadow: inset 0 -2px transparent;
+        transition: all 0.3s cubic-bezier(0.05, 0.9, 0.1, 1.0);
       }
-      menuitem {
-        padding: 6px 14px;
-        color: ${h c.foreground};
+      #custom-kontrollzentrum.wach { color: ${h c.warning}; }
+      #custom-kontrollzentrum.live { color: ${h c.urgent}; }
+      #custom-kontrollzentrum.offen {
+        color: ${h c.accent};
+        background: linear-gradient(to top, alpha(${h c.accent}, 0.3), alpha(${h c.accent}, 0.05));
+        box-shadow: inset 0 -2px ${h c.accent};
       }
-      menuitem:hover { background: alpha(${h c.accent}, 0.2); }
-      menu separator {
-        margin: 4px 0;
-        background: alpha(${h c.foreground}, 0.1);
-      }
+      #custom-kontrollzentrum.offen.live { color: ${h c.urgent}; }
       #window { color: ${h c.muted}; }
       #clock { font-weight: bold; }
 
@@ -492,10 +452,7 @@ in
       #custom-mullvad.connected   { color: ${h c.success}; }
       #custom-mullvad.connecting  { color: ${h c.warning}; }
       #custom-mullvad.disconnected { color: ${h c.urgent}; }
-      #custom-camera-mic.off      { color: ${h c.success}; }
-      #custom-camera-mic.on       { color: ${h c.warning}; }
-      #custom-camera-mic.live     { color: ${h c.urgent}; }
-      #network:hover, #pulseaudio:hover, #custom-mullvad:hover, #custom-camera-mic:hover, #clock:hover, #disk:hover {
+      #network:hover, #pulseaudio:hover, #custom-mullvad:hover, #custom-kontrollzentrum:hover, #clock:hover, #disk:hover {
         background: alpha(${h c.accent}, 0.15);
       }
 

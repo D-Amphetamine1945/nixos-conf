@@ -233,6 +233,15 @@ in
         border-color = h c.urgent;
         default-timeout = 0;
       };
+
+      # „Nicht stören“ (Kontrollzentrum, oder `makoctl mode -t do-not-disturb`): Hinweise
+      # unsichtbar, kritische (Dringlichkeit „critical“) erscheinen trotzdem
+      "mode=do-not-disturb" = {
+        invisible = 1;
+      };
+      "mode=do-not-disturb urgency=critical" = {
+        invisible = 0;
+      };
     };
   };
 

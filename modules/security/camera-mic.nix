@@ -1,5 +1,5 @@
-# Kamera und Mikrofon an/aus: Symbol mit Menü in der Waybar (home/waybar.nix) oder im
-# Terminal mit `kamera an|aus` und `mikrofon an|aus`.
+# Kamera und Mikrofon an/aus: Kacheln im Kontrollzentrum (Zahnrad in der Waybar, Super + A,
+# home/kontrollzentrum) oder im Terminal mit `kamera an|aus` und `mikrofon an|aus`.
 #
 # Kamera, hart: Aus heißt, USBGuard sperrt jede Webcam (USB-Gerät mit Video-Schnittstelle) als
 #   Ganzes, samt eingebautem Mikrofon. Für den Kernel ist sie dann nicht mehr da. Ausschalten
@@ -129,7 +129,7 @@ let
     done
   '';
 
-  # Waybar sofort neu zeichnen lassen (custom/camera-mic: signal = 9)
+  # Waybar sofort neu zeichnen lassen (Zahnrad, custom/kontrollzentrum: signal = 9)
   refreshWaybar = "${config.systemd.package}/bin/systemctl --user kill --signal=SIGRTMIN+9 --kill-whom=main waybar.service 2>/dev/null || true";
 
   kamera = pkgs.writeShellScriptBin "kamera" ''
@@ -173,7 +173,7 @@ let
     ${refreshWaybar}
   '';
 
-  # ── Anzeige in der Waybar ─────────────────────────────────────────────────────
+  # ── Zustand fürs Kontrollzentrum und das Zahnrad in der Waybar ────────────────
   status = pkgs.writeShellScriptBin "camera-mic-status" ''
     ${micLib}
     export PATH=${
@@ -208,21 +208,18 @@ let
         END { flush() }' | sort -u | paste -sd, -
     )
 
+    # Nur Text, keine Symbole: Wegen LC_ALL=C (micLib) gäbe bash $'\U…' wörtlich aus.
+    # Symbole setzt das Kontrollzentrum (home/kontrollzentrum).
     if [ "$cam" = off ]; then
-      camIcon=$'\U000F0568'
       camText="aus (gesperrt)"
     else
-      camIcon=$'\U000F0567'
       camText="an"
     fi
     if [ "$mic" = off ]; then
-      micIcon=$'\U000F036D'
       micText="aus (stumm gehalten)"
     elif [ "$micMuted" = yes ]; then
-      micIcon=$'\U000F036D'
       micText="stumm"
     else
-      micIcon=$'\U000F036C'
       micText="an"
     fi
 
@@ -245,13 +242,24 @@ let
       class=on
     fi
 
-    jq -cn --arg text "$camIcon $micIcon" --arg tooltip "$tip" --arg class "$class" \
-      '{text: $text, tooltip: $tooltip, class: $class}'
+    # text/tooltip/class: Waybar-Format. Die übrigen Felder liest das Kontrollzentrum.
+    if [ "$mic" = off ]; then
+      micState=off
+    elif [ "$micMuted" = yes ]; then
+      micState=muted
+    else
+      micState=on
+    fi
+    jq -cn --arg tooltip "$tip" --arg class "$class" \
+      --arg camera "$cam" --arg microphone "$micState" \
+      --arg cameraUsers "$camUsers" --arg microphoneUsers "$micUsers" \
+      '{text: "", tooltip: $tooltip, class: $class, camera: $camera, microphone: $microphone,
+        cameraUsers: $cameraUsers, microphoneUsers: $microphoneUsers}'
   '';
 in
 {
   options.my.cameraMic = {
-    enable = lib.mkEnableOption "Kamera- und Mikrofon-Schalter in der Waybar (Kamera hart über USBGuard, Mikrofon über PipeWire)" // {
+    enable = lib.mkEnableOption "Kamera- und Mikrofon-Schalter im Kontrollzentrum (Kamera hart über USBGuard, Mikrofon über PipeWire)" // {
       default = true;
     };
     cameraOffAtBoot = lib.mkEnableOption "Kamera nach jedem Start gesperrt" // {

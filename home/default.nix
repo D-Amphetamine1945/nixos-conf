@@ -39,6 +39,7 @@ in
   imports = [
     ./hyprland
     ./waybar.nix
+    ./kontrollzentrum
     ./desktop-tools.nix
     ./theme.nix
     ./terminal.nix

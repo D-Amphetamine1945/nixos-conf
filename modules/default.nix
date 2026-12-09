@@ -30,7 +30,7 @@
     ./security/usb-lock-guard.nix
     ./security/lockscreen-guard.nix
     ./security/sandbox.nix # Vesktop und AyuGram isoliert
-    ./security/camera-mic.nix # Kamera- und Mikrofon-Schalter (Waybar)
+    ./security/camera-mic.nix # Kamera- und Mikrofon-Schalter (Kontrollzentrum)
 
     # Härtung
     ./hardening/kernel.nix

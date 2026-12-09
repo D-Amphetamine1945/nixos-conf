@@ -7,7 +7,7 @@ Flake + Home Manager, nixpkgs-unstable.
 
 | Bereich | Was |
 |---|---|
-| Desktop | Hyprland (Lua-Config), Plymouth (Passwortabfrage beim Booten), greetd + tuigreet, Waybar, Fuzzel, Mako, hyprlock, hypridle, hyprpaper, hyprpolkitagent, Power-Menü, Nachtlicht (hyprsunset) |
+| Desktop | Hyprland (Lua-Config), Plymouth (Passwortabfrage beim Booten), greetd + tuigreet, Waybar, [Kontrollzentrum](#kontrollzentrum) (eww), Fuzzel, Mako, hyprlock, hypridle, hyprpaper, hyprpolkitagent, Power-Menü, Nachtlicht (hyprsunset) |
 | Apps | Brave, Mullvad Browser, KeePassXC, VeraCrypt, Signal, Element, Vesktop (Vencord), AyuGram, MEGAcmd, Claude Code, VS Code, OBS Studio, GNOME Text Editor (`$EDITOR`) |
 | Sicherheit | Secure Boot (lanzaboote), USBGuard, RAM-Verschlüsselung (AMD SME), IOMMU streng gegen DMA-Angriffe, LUKS-Schlüssel beim Ausschalten gelöscht, Ruhezustand (Hibernation) aus, gehärteter Kernel (`modules/hardening/kernel.nix`, `dmesg` nur mit sudo, kein io_uring), Vesktop und AyuGram in einer [Sandbox](#sandbox-vesktop-ayugram), [Hyprland-Berechtigungen](#hyprland-berechtigungen) für Bildschirmaufnahmen, [Kamera und Mikrofon](#kamera--mikrofon) per Klick sperren, MAC-Randomisierung und kein Rechnername per DHCP, Mullvad verbindet beim Booten, MEGAcmd-Dienste eingeschränkt, [Erinnerung an Updates](#alltag). Hintergrund: [README-Security.md](README-Security.md) |
 | Spuren | Logs, Verläufe, `/tmp`, Swap und Vorschaubilder nur im RAM, Log-Archiv verschlüsselt zu MEGA, Notabschaltung (Tastenkürzel, USB bei gesperrtem Bildschirm, falsche Passwörter oder Duress-Passwort am Sperrbildschirm, optional mit LUKS-Nuke), automatisch sperren und herunterfahren, Metadaten entfernen (mat2) |
@@ -62,7 +62,7 @@ modules/                   System (NixOS), default.nix bindet alles ein
     usb-lock-guard.nix     USB-Wächter
     lockscreen-guard.nix   Sperrbildschirm-Wächter, Duress-Passwort, LUKS-Nuke
     sandbox.nix            Vesktop und AyuGram in einer Sandbox (+ sandbox/: Starter, Wayland-Kontext, Netz-Sperre)
-    camera-mic.nix         Kamera- und Mikrofon-Schalter (Waybar, `kamera`, `mikrofon`)
+    camera-mic.nix         Kamera- und Mikrofon-Schalter (Kontrollzentrum, `kamera`, `mikrofon`)
   hardening/
     kernel.nix             Kernel: Adressen und dmesg verborgen, kein BPF für Benutzer, kein io_uring, seltene Module gesperrt
     memory.nix             Ruhezustand aus, ptrace, init_on_free, RAM-Verschlüsselung, IOMMU gegen DMA
@@ -88,6 +88,7 @@ home/                      Benutzer (Home Manager)
   editor.nix               GNOME Text Editor + Farbschema, $EDITOR
   powermenu.nix            Power-Menü (Super+Escape)
   settings.nix             Einstellungen zum Klicken (Super+I), Netzwerk-Symbol im Tray
+  kontrollzentrum/         Zahnrad-Menü in der Waybar (Super+A): eww-Oberfläche + Skript
   dev.nix                  Rust, Node.js/TypeScript, Python, direnv
   desktop-tools.nix        Launcher, Benachrichtigungen, Archive, Bilder, PDF, Standard-Apps, mat2
   default.nix              Home-Manager-Einstieg, Favoriten in PCManFM
@@ -199,7 +200,7 @@ Neuer Schalter: in `modules/features.nix` anlegen, im Modul mit `lib.mkIf` nutze
 | `fwupdmgr update` | Firmware-Updates |
 | `edit datei.txt` | Datei im Texteditor öffnen (auch `$EDITOR`; ohne Desktop: nano) |
 | `sudo dumpcap -i <interface> -w - \| wireshark -k -i -` | Netzverkehr in Wireshark mitschneiden. Dein Benutzer ist bewusst nicht in der Gruppe `wireshark`: Die erlaubt jedem Programm unter deinem Benutzer, allen Verkehr mitzulesen (`modules/tools/network.nix`) |
-| `kamera an\|aus`, `mikrofon an\|aus` | [Kamera & Mikrofon](#kamera--mikrofon), auch per Klick in der Waybar |
+| `kamera an\|aus`, `mikrofon an\|aus` | [Kamera & Mikrofon](#kamera--mikrofon), auch per Klick im [Kontrollzentrum](#kontrollzentrum) |
 | `mat2 datei.jpg` | Metadaten entfernen, legt `datei.cleaned.jpg` an (in PCManFM: Rechtsklick → „Metadaten entfernen“ bzw. „… anzeigen“) |
 
 In der Shell (zsh):
@@ -216,8 +217,8 @@ In der Shell (zsh):
 
 Waybar zeigt rechts in einer Kapsel CPU, RAM und die Belegung der Systemplatte (ab 80 % gelb, ab
 90 % rot). Ein Klick auf die Platte öffnet gdu: Was belegt wie viel Platz (Enter = Ordner öffnen,
-`d` = löschen, `q` = Ende). Die IP-Adresse steht im Tooltip des Netzwerk-Symbols. Kamera und
-Mikrofon: eigenes Symbol mit Menü, siehe [Kamera & Mikrofon](#kamera--mikrofon).
+`d` = löschen, `q` = Ende). Die IP-Adresse steht im Tooltip des Netzwerk-Symbols. Das Zahnrad
+öffnet das [Kontrollzentrum](#kontrollzentrum).
 
 PCManFM zeigt links als Favoriten Downloads, Pictures, Videos, Documents, Projects und
 VirtualMachines (fehlende Ordner werden angelegt, Liste in `home/default.nix`). Per Klick
@@ -238,6 +239,7 @@ Beim Öffnen eines Terminals zeigt fastfetch eine Systemübersicht. Abschalten: 
 | `Super + Shift + Enter` | Ersatz-Terminal (foot), falls Ghostty nicht startet |
 | `Super + Leertaste` | App-Starter (Fuzzel) |
 | `Super + I` | Einstellungen: Bildschirme, Ton, Netzwerk & WLAN, VPN |
+| `Super + A` | [Kontrollzentrum](#kontrollzentrum) auf/zu (auch Zahnrad in der Waybar) |
 | `Super + E` / `Super + B` | Dateimanager / Brave |
 | `Super + Q` | Fenster schließen |
 | `Super + F` / `Super + V` | Vollbild / Schwebend |
@@ -268,8 +270,9 @@ Diese Einstellungen lassen sich nicht deklarativ setzen:
   vor dem Login (App über das VPN-Symbol in der Waybar). Standard bei jedem Start:
   **Lockdown-Modus** (ohne VPN gar kein Internet) und **Multihop** (Frankfurt → zufälliger
   Ausgang). Änderungen in der App gelten bis zum Neustart (`modules/vpn/mullvad.nix`).
-  WLAN mit Login-Seite: `mullvad lockdown-mode set off`, im Browser anmelden, Mullvad
-  verbinden, dann wieder `mullvad lockdown-mode set on`.
+  WLAN mit Login-Seite: `mullvad lockdown-mode set off` (oder Schalter „VPN-Sperre“ im
+  [Kontrollzentrum](#kontrollzentrum)), im Browser anmelden, Mullvad verbinden, dann wieder
+  `mullvad lockdown-mode set on`.
 - **Monitore**: werden samt Auflösung automatisch erkannt. Anders einstellen per Klick: `Super + I` → Bildschirme
   (speichert nach `~/.config/hypr/monitors.lua`), oder fest in `home/hyprland/hyprland.lua` (Namen: `hyprctl monitors`)
 
@@ -511,17 +514,39 @@ sperren. Dasselbe geht über `~/.config/hypr/monitors.lua`, die beim Anmelden mi
 Vesktop und AyuGram in der [Sandbox](#sandbox-vesktop-ayugram) erreichen weder `hyprctl` noch die
 Aufnahme-Schnittstellen.
 
+## Kontrollzentrum
+
+Klick aufs Zahnrad in der Waybar oder `Super + A`: Unter der Leiste klappt ein Menü auf
+(`home/kontrollzentrum/`). Ein Klick daneben, aufs Zahnrad oder wieder `Super + A` schließt es.
+
+| Teil | Was |
+|---|---|
+| Kopf | Einstellungen (wie `Super + I`), Sperren, Power-Menü |
+| Kacheln | Kamera und Mikrofon ([Kamera & Mikrofon](#kamera--mikrofon)), VPN verbinden/trennen (Rechtsklick: Mullvad-App), Nicht stören (Benachrichtigungen unsichtbar, kritische kommen trotzdem) |
+| Regler | Lautstärke, Mikrofon-Pegel, Wärme des Nachtlichts. Klick aufs Symbol: stumm bzw. aus |
+| Schalter | Nachtlicht, Wach bleiben, VPN-Sperre |
+| Medien | Was gerade läuft (Browser, mpv …), nur solange etwas läuft |
+| Aktionen | Screenshot eines Bereichs in die Zwischenablage, Zwischenablage leeren, Monitore, Ton-Mixer, Netzwerk |
+
+- **Nachtlicht** folgt sonst dem Zeitplan (20–7 Uhr, `home/hyprland/default.nix`). Ein Klick
+  oder der Wärme-Regler gilt bis zum nächsten Wechsel, danach wieder der Zeitplan.
+- **Wach bleiben** hält den Rechner wach: keine Sperre nach 5 min, kein Herunterfahren nach
+  60 min. Solange es an ist, ist das Zahnrad gelb. Endet mit dem Abmelden.
+- **VPN-Sperre** ist Mullvads Lockdown-Modus: ohne VPN kein Internet. Ausschalten z. B. für ein
+  WLAN mit Login-Seite, danach wieder an. Nach jedem Neustart ist sie wieder an. Mit Sperre
+  heißt „VPN trennen“: kein Internet, bis wieder verbunden ist.
+
+Farben des Zahnrads: Akzent = offen, rot = Kamera oder Mikrofon in Benutzung, gelb = Wach
+bleiben an. Neuer Schalter: Zustand und Befehl in `home/kontrollzentrum/kontrollzentrum.sh`
+(`status`, `schalter`), ein `(schalter …)` in `home/kontrollzentrum/default.nix`. Fehler:
+`journalctl --user -u kontrollzentrum`.
+
 ## Kamera & Mikrofon
 
-In der Waybar zeigt ein Symbol Kamera und Mikrofon (`modules/security/camera-mic.nix`). Ein
-Klick öffnet ein Menü zum Ein- und Ausschalten, im Terminal geht dasselbe mit `kamera an|aus`
-und `mikrofon an|aus`.
-
-| Farbe | Bedeutung |
-|---|---|
-| grün | beides aus |
-| gelb | mindestens eins an |
-| rot | gerade in Benutzung (welches Programm: Tooltip) |
+Ein- und ausschalten über die Kacheln im [Kontrollzentrum](#kontrollzentrum)
+(`modules/security/camera-mic.nix`), im Terminal mit `kamera an|aus` und `mikrofon an|aus`.
+Ist eins davon gerade in Benutzung, wird das Zahnrad in der Waybar rot und die Kachel pulsiert;
+welches Programm, steht auf der Kachel und im Tooltip des Zahnrads.
 
 - **Kamera, hart:** Aus heißt, USBGuard sperrt jede Webcam als ganzes Gerät, auch ihr
   eingebautes Mikrofon. Für den Kernel ist sie dann nicht mehr da, kein Programm kommt heran.

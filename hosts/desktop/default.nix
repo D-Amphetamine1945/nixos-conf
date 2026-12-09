@@ -35,7 +35,7 @@
   # Platte ist danach für immer unlesbar (README → Sperrbildschirm-Wächter, erst lesen!):
   # my.lockscreenGuard.nuke = true;
 
-  # Kamera und Mikrofon (Waybar-Symbol, README → Kamera & Mikrofon). Kamera nach dem Start
+  # Kamera und Mikrofon (Kontrollzentrum, README → Kamera & Mikrofon). Kamera nach dem Start
   # nicht sperren, Mikrofon nach dem Anmelden stumm, ganz ausschalten:
   # my.cameraMic.cameraOffAtBoot = false;
   # my.cameraMic.micOffAtLogin = true;
