@@ -12,7 +12,7 @@ Flake + Home Manager, nixpkgs-unstable.
 | Sicherheit | Secure Boot (lanzaboote), USBGuard, RAM-Verschlüsselung (AMD SME), LUKS-Schlüssel beim Ausschalten gelöscht, Ruhezustand (Hibernation) aus, MAC-Randomisierung, Mullvad verbindet beim Booten, MEGAcmd-Dienste eingeschränkt. Hintergrund: [README-Security.md](README-Security.md) |
 | Spuren | Logs, Verläufe, `/tmp`, Swap und Vorschaubilder nur im RAM, Log-Archiv verschlüsselt zu MEGA, Notabschaltung (Tastenkürzel, USB bei gesperrtem Bildschirm, falsche Passwörter oder Duress-Passwort am Sperrbildschirm), automatisch sperren und herunterfahren |
 | Dateien & Medien | PCManFM, xarchiver (+ unrar), imv (Bilder), zathura (PDF), mpv |
-| Terminal | Ghostty, zsh + Starship, bat, btop, htop, ripgrep, fd, git, gh, fastfetch (Alias `neofetch`) |
+| Terminal | Ghostty (Ersatz: foot), zsh + Starship, fzf, fzf-tab, eza, zoxide, bat, btop, htop, ripgrep, fd, git, gh, fastfetch (Alias `neofetch`) |
 | Entwicklung | Rust (cargo, rustc, clippy, rustfmt, rust-analyzer), Node.js + npm, TypeScript, tsx, nodemon, pnpm, ESLint, Prettier, Python + uv + ruff, direnv + nix-direnv, nix-ld |
 | Container | Docker rootless (Engine + CLI, compose, buildx) |
 | YubiKey & GnuPG | pcscd, ykman, Yubico Authenticator, age-plugin-yubikey, GnuPG + Agent |
@@ -86,7 +86,7 @@ home/                      Benutzer (Home Manager)
   desktop-tools.nix        Launcher, Benachrichtigungen, Archive, Bilder, PDF, Standard-Apps
   gpg.nix                  GnuPG + Agent
   traces.nix               Vorschaubilder, "Zuletzt verwendet", KeePassXC-Zustand
-  terminal.nix             Ghostty, Ersatz-Terminal foot, zsh, Starship, btop
+  terminal.nix             Ghostty, Ersatz-Terminal foot, zsh, Starship-Prompt, fzf, eza, zoxide, fastfetch
   waybar.nix, theme.nix, vscode.nix, …
 secrets/                   verschlüsselte Secrets (siehe secrets/README.md)
 ```
@@ -189,6 +189,21 @@ Neuer Schalter: in `modules/features.nix` anlegen, im Modul mit `lib.mkIf` nutze
 | `sudo nixos-rebuild switch --rollback` | Vorherige Generation (alternativ im Bootmenü wählen) |
 | `fwupdmgr update` | Firmware-Updates |
 | `edit datei.txt` | Datei im Texteditor öffnen (auch `$EDITOR`; ohne Desktop: nano) |
+
+In der Shell (zsh):
+
+| Eingabe | Wirkung |
+|---|---|
+| `Strg + R` | Verlauf durchsuchen (fzf) |
+| `Strg + T` / `Alt + C` | Datei einfügen / in Ordner wechseln (fzf) |
+| `Tab` | Vervollständigung als durchsuchbare Liste mit Vorschau (fzf-tab) |
+| `↑` / `↓` | Frühere Befehle, die so anfangen wie das Getippte |
+| `→` | Grauen Vorschlag aus dem Verlauf übernehmen |
+| `cd teil` | Springt in einen schon besuchten Ordner, dessen Name `teil` enthält (zoxide) |
+| `ll`, `lt`, `cat` | Liste mit Symbolen und Git-Status, Baum, Datei mit Syntaxfarben (eza, bat) |
+
+Beim Öffnen eines Terminals zeigt fastfetch eine Systemübersicht. Abschalten: in
+`home/terminal.nix` den letzten Block von `initContent` löschen.
 
 ## Tastenkürzel (Super = Windows-Taste)
 
@@ -408,6 +423,7 @@ die Hände bekommt. Deshalb landet dort möglichst wenig (`modules/hardening/tra
 |---|---|
 | Systemlogs (Journal), Login-Zeiten | `/run/log/journal`, `/var/log` und `/var/lib/lastlog` (tmpfs) |
 | Verläufe von zsh, bash, Python, less, Node | `/run/session-history/<benutzer>/`, gemeinsam für alle Terminals |
+| Besuchte Ordner (zoxide, `cd teil`) | `$XDG_RUNTIME_DIR/zoxide` (RAM), weg nach dem Abmelden |
 | `/tmp` | tmpfs (Nix baut in `/var/tmp`, sonst wäre der RAM schnell voll) |
 | Swap | zram: komprimiert im RAM. Swap auf der Platte ist abgeschaltet |
 | Vorschaubilder, KeePassXC-Zustand, Entwürfe des Texteditors | `/run/user/<id>/`, verlinkt aus `~/.cache` und `~/.local` |

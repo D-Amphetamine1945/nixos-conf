@@ -39,10 +39,13 @@ hl.env("HYPRCURSOR_SIZE", tostring(cursor.size))
 
 
 ---- AUSSEHEN & EINGABE ----
+-- Stil: schwebende, stark gerundete Fenster mit Farbverlauf-Rand, weichem Schatten und
+-- leichtem Leuchten; inaktive Fenster treten etwas zurück. Durchscheinende Flächen
+-- (Terminal, Waybar, Launcher) zeigen den Hintergrund unscharf (Blur).
 hl.config({
     general = {
-        gaps_in     = 4,
-        gaps_out    = 10,
+        gaps_in     = 6,
+        gaps_out    = 14,
         border_size = 2,
         col = {
             active_border   = { colors = { theme.active, theme.active2 }, angle = 45 },
@@ -54,19 +57,38 @@ hl.config({
     },
 
     decoration = {
-        rounding       = 8,
-        rounding_power = 2,
+        rounding         = 14,
+        rounding_power   = 4,    -- Squircle (wie iOS/macOS) statt Kreisbogen
+        inactive_opacity = 0.94,
+        dim_inactive     = true,
+        dim_strength     = 0.06,
+        dim_special      = 0.35, -- Scratchpad (Super + S): Rest abdunkeln
         shadow = {
-            enabled      = true,
-            range        = 8,
-            render_power = 3,
-            color        = theme.shadow,
+            enabled        = true,
+            range          = 24,
+            render_power   = 3,
+            offset         = { 0, 6 },
+            color          = theme.shadow,
+            color_inactive = theme.shadowInactive,
+        },
+        glow = {                 -- feines Leuchten in Akzentfarbe am aktiven Fenster
+            enabled        = not vm,
+            range          = 10,
+            render_power   = 3,
+            color          = theme.glow,
+            color_inactive = theme.none,
         },
         blur = {
-            enabled  = true,
-            size     = 4,
-            passes   = 2,
-            vibrancy = 0.17,
+            enabled           = true,
+            size              = vm and 4 or 7,
+            passes            = vm and 1 or 3,
+            noise             = 0.02,
+            contrast          = 0.95,
+            brightness        = 0.9,
+            vibrancy          = 0.2,
+            vibrancy_darkness = 0.3,
+            popups            = true, -- Rechtsklick-Menüs
+            special           = not vm,
         },
     },
 
@@ -75,8 +97,17 @@ hl.config({
     dwindle = { preserve_split = true },
 
     misc = {
-        force_default_wallpaper = 0,
-        disable_hyprland_logo   = true,
+        force_default_wallpaper  = 0,
+        disable_hyprland_logo    = true,
+        disable_splash_rendering = true,
+        animate_manual_resizes   = true,
+    },
+
+    cursor = {
+        hide_on_key_press = true, -- Mauszeiger beim Tippen ausblenden
+        inactive_timeout  = 8,
+        -- In VMs zeichnet der Grafiktreiber den Hardware-Zeiger oft falsch oder gar nicht
+        no_hardware_cursors = vm,
     },
 
     input = {
@@ -86,6 +117,27 @@ hl.config({
         numlock_by_default = true,
     },
 })
+
+
+---- ANIMATIONEN ----
+-- Federkurve wie bei macOS/iOS: schnell, schwingt minimal nach (Dämpfung ≈ 0,8 der kritischen)
+hl.curve("feder", { type = "spring", mass = 1, stiffness = 140, damping = 19 })
+-- Sanft abbremsen (Öffnen, Wechseln) / sanft beschleunigen (Schließen)
+hl.curve("weich", { type = "bezier", points = { { 0.05, 0.9 }, { 0.1, 1.0 } } })
+hl.curve("raus",  { type = "bezier", points = { { 0.3, 0.0 }, { 0.8, 0.15 } } })
+
+-- speed = Dauer in Zehntelsekunden
+hl.animation({ leaf = "global",           enabled = true, speed = 6, bezier = "weich" })
+hl.animation({ leaf = "windowsIn",        enabled = true, speed = 5, spring = "feder", style = "popin 85%" })
+hl.animation({ leaf = "windowsOut",       enabled = true, speed = 3, bezier = "raus",  style = "popin 85%" })
+hl.animation({ leaf = "windowsMove",      enabled = true, speed = 5, spring = "feder" })
+hl.animation({ leaf = "layersIn",         enabled = true, speed = 4, bezier = "weich", style = "popin 90%" })
+hl.animation({ leaf = "layersOut",        enabled = true, speed = 2, bezier = "raus",  style = "fade" })
+hl.animation({ leaf = "fade",             enabled = true, speed = 4, bezier = "weich" })
+hl.animation({ leaf = "fadeDim",          enabled = true, speed = 6, bezier = "weich" })
+hl.animation({ leaf = "border",           enabled = true, speed = 8, bezier = "weich" })
+hl.animation({ leaf = "workspaces",       enabled = true, speed = 5, bezier = "weich", style = "slidefade 12%" })
+hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 4, bezier = "weich", style = "slidefadevert 20%" })
 
 
 ---- TASTENKÜRZEL ----
@@ -177,7 +229,43 @@ hl.window_rule({
 })
 
 hl.window_rule({
-    name  = "float-audio-mixer",
-    match = { class = "^(com.saivert.pwvucontrol)$" },
-    float = true,
+    -- Einstellungs- und Hilfsfenster schweben mittig, statt den Bildschirm zu teilen
+    -- (Ton, Netzwerk, Bildschirme, Datei-Dialoge, Passwortabfragen)
+    name   = "float-utilities",
+    match  = { class = "^(com.saivert.pwvucontrol|nm-connection-editor|nwg-displays|xdg-desktop-portal-gtk|.*polkit.*)$" },
+    float  = true,
+    center = true,
+})
+
+hl.window_rule({
+    -- Passwortabfragen: Rest des Bildschirms abdunkeln
+    name       = "dim-polkit",
+    match      = { class = "^(.*polkit.*)$" },
+    dim_around = true,
+})
+
+
+---- LAYER (Leiste, Launcher, Benachrichtigungen) ----
+-- Unschärfe hinter den durchscheinenden Flächen; ganz transparente Pixel (Lücken um die
+-- Waybar-Inseln) bleiben ausgespart.
+for _, ns in ipairs({ "waybar", "launcher", "notifications" }) do
+    hl.layer_rule({
+        name         = "blur-" .. ns,
+        match        = { namespace = "^" .. ns .. "$" },
+        blur         = true,
+        ignore_alpha = 0.2,
+    })
+end
+
+hl.layer_rule({
+    -- Launcher, Power- und Einstellungs-Menü (alle Fuzzel): Rest abdunkeln, wie Spotlight
+    name       = "dim-launcher",
+    match      = { namespace = "^launcher$" },
+    dim_around = true,
+})
+
+hl.layer_rule({
+    name      = "slide-notifications",
+    match     = { namespace = "^notifications$" },
+    animation = "slide right",
 })

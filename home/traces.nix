@@ -14,6 +14,7 @@ let
     ".cache/thumbnails" = "thumbnails"; # Vorschaubilder von Bildern, PDFs, Videos
     ".local/state/keepassxc" = "keepassxc"; # zuletzt geöffnete Datenbanken, Fenster
     ".local/share/org.gnome.TextEditor" = "gnome-text-editor"; # Entwürfe ungespeicherter Texte
+    ".local/share/zoxide" = "zoxide"; # besuchte Ordner (`cd` mit zoxide, home/terminal.nix)
   };
 
   # Alte Dateien auf der Platte, die ab jetzt nicht mehr entstehen – bei jeder Anmeldung löschen

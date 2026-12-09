@@ -1,6 +1,7 @@
-# Terminal & Shell: Ghostty (Ersatz: foot), zsh, Starship, bat, btop
+# Terminal & Shell: Ghostty (Ersatz: foot), zsh, Starship, fzf, eza, zoxide, fastfetch, bat, btop
 {
   lib,
+  pkgs,
   palette,
   username,
   ...
@@ -8,6 +9,14 @@
 let
   c = palette;
   h = hex: "#${hex}";
+
+  # Nerd-Font-Symbol aus Codepoint (z. B. nf "f313" = NixOS-Schneeflocke)
+  nf = code: builtins.fromJSON ''"\u${code}"'';
+
+  # Starship: Text als Insel mit runden Enden. Farben aus der Palette "gogh" unten.
+  pill =
+    bg: fg: text:
+    "[${nf "e0b6"}](${bg})[${text}](bg:${bg} fg:${fg})[${nf "e0b4"}](${bg}) ";
 in
 {
   # ── Ghostty mit Gogh-Theme ──────────────────────────────────────────
@@ -29,6 +38,9 @@ in
       window-padding-x = 10;
       window-padding-y = 10;
       window-decoration = "none"; # Hyprland übernimmt die Rahmen
+      window-padding-balance = true;
+      background-opacity = 0.88; # durchscheinend, Hyprland macht den Hintergrund unscharf
+      cursor-style = "bar";
       confirm-close-surface = false;
     };
   };
@@ -44,6 +56,7 @@ in
         pad = "10x10";
       };
       colors-dark = {
+        alpha = 0.88; # durchscheinend wie Ghostty
         background = c.background;
         foreground = c.foreground;
         cursor = "${c.background} ${c.cursor}"; # Text unter dem Cursor, Cursor
@@ -64,8 +77,70 @@ in
   programs.zsh = {
     enable = true;
     enableCompletion = true;
-    autosuggestion.enable = true;
-    syntaxHighlighting.enable = true;
+    autocd = true; # Ordnername allein wechselt hinein
+
+    # Vorschlag aus dem Verlauf in grau, → übernimmt ihn
+    autosuggestion = {
+      enable = true;
+      highlight = "fg=${h c.overlay}";
+    };
+
+    # ↑ / ↓ suchen Befehle, die so anfangen wie das bisher Getippte
+    historySubstringSearch.enable = true;
+
+    # Befehle grün, unbekannte rot, Pfade unterstrichen, Texte gelb
+    syntaxHighlighting = {
+      enable = true;
+      styles = {
+        command = "fg=${h c.success}";
+        builtin = "fg=${h c.success}";
+        alias = "fg=${h c.success}";
+        function = "fg=${h c.success}";
+        arg0 = "fg=${h c.success}";
+        precommand = "fg=${h c.success},italic";
+        unknown-token = "fg=${h c.urgent}";
+        reserved-word = "fg=${h c.bright.magenta}";
+        path = "fg=${h c.accentAlt},underline";
+        single-quoted-argument = "fg=${h c.warning}";
+        double-quoted-argument = "fg=${h c.warning}";
+        dollar-quoted-argument = "fg=${h c.warning}";
+        single-hyphen-option = "fg=${h c.accent}";
+        double-hyphen-option = "fg=${h c.accent}";
+        comment = "fg=${h c.overlay},italic";
+      };
+    };
+
+    initContent = lib.mkMerge [
+      # fzf-tab: Tab-Vervollständigung als durchsuchbare Liste mit Vorschau. Muss nach
+      # compinit (Stufe 570) und vor zsh-autosuggestions (700) geladen werden.
+      (lib.mkOrder 650 ''
+        source ${pkgs.zsh-fzf-tab}/share/fzf-tab/fzf-tab.plugin.zsh
+      '')
+      ''
+        # Vervollständigung: Groß-/Kleinschreibung egal, Farben wie bei ls, Gruppen mit < >
+        zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
+        zstyle ':completion:*' list-colors "''${(s.:.)LS_COLORS}"
+        zstyle ':completion:*:descriptions' format '[%d]'
+        zstyle ':completion:*' menu no
+        zstyle ':fzf-tab:*' use-fzf-default-opts yes
+        zstyle ':fzf-tab:*' switch-group '<' '>'
+        zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --color=always --icons=always $realpath'
+        zstyle ':fzf-tab:complete:__zoxide_z:*' fzf-preview 'eza -1 --color=always --icons=always $realpath'
+
+        # Strg + ← / →: wortweise springen, Strg + Entf: Wort löschen
+        bindkey '^[[1;5C' forward-word
+        bindkey '^[[1;5D' backward-word
+        bindkey '^[[3;5~' kill-word
+
+        # Systeminfo beim Öffnen eines Terminalfensters (nicht in Unter-Shells, nicht in VS Code).
+        # Abschalten: diesen Block löschen.
+        if [[ -z $FASTFETCH_SHOWN && $TERM_PROGRAM != vscode ]]; then
+          export FASTFETCH_SHOWN=1
+          fastfetch
+        fi
+      ''
+    ];
+
     history = {
       # Nur im RAM, gilt bis zum Herunterfahren; dann verschlüsselt ins Log-Archiv
       # (modules/hardening/traces.nix, modules/services/log-archive.nix)
@@ -76,17 +151,228 @@ in
       share = true;
     };
     shellAliases = {
-      ll = "ls -lah --color=auto";
+      ll = "eza -la"; # ls/ll/la/lt kommen von eza (mit Symbolen und Git-Status)
+      tree = "eza --tree";
+      cat = "bat --paging=never --style=plain"; # mit Syntaxfarben
       rebuild = "nh os switch"; # Config anwenden
       update = "nh os switch --update"; # flake.lock aktualisieren + anwenden
       secrets = "(cd ~/nixos-conf && sops secrets/secrets.yaml)"; # Secrets bearbeiten
     };
   };
 
-  # Prompt – nutzt die Terminalfarben, ist also automatisch Gogh
+  # ── Prompt (Starship) ───────────────────────────────────────────────
+  # Zeile 1: Inseln mit System, Ordner, Git-Zweig, dazu Änderungen und Umgebung (nix-shell,
+  # Rust, Node, Python); rechts Dauer langer Befehle und Uhrzeit. Zeile 2: Eingabe.
   programs.starship = {
     enable = true;
     enableZshIntegration = true;
+    settings = {
+      add_newline = true;
+      palette = "gogh";
+      palettes.gogh = {
+        bg = h c.background;
+        fg = h c.foreground;
+        surface = h c.surface;
+        overlay = h c.overlay;
+        muted = h c.muted;
+        accent = h c.accent;
+        accent2 = h c.accentAlt;
+        green = h c.success;
+        yellow = h c.warning;
+        red = h c.urgent;
+        magenta = h c.bright.magenta;
+      };
+
+      format = lib.concatStrings [
+        "$os"
+        "$directory"
+        "$git_branch"
+        "$git_status"
+        "$nix_shell"
+        "$rust"
+        "$nodejs"
+        "$python"
+        "$fill"
+        "$cmd_duration"
+        "$time"
+        "$line_break"
+        "$character"
+      ];
+
+      os = {
+        disabled = false;
+        symbols.NixOS = nf "f313";
+        format = pill "accent" "bg" " $symbol ";
+      };
+      directory = {
+        format = pill "surface" "fg" " $path$read_only ";
+        truncation_length = 3;
+        truncation_symbol = "…/";
+        read_only = " ${nf "f023"}";
+      };
+      git_branch = {
+        symbol = nf "e725";
+        format = pill "overlay" "accent2" " $symbol $branch ";
+      };
+      git_status = {
+        format = "([$all_status$ahead_behind]($style) )";
+        style = "yellow";
+      };
+      nix_shell = {
+        symbol = "${nf "f313"} ";
+        style = "magenta";
+      };
+      rust = {
+        symbol = "${nf "e7a8"} ";
+        format = "[$symbol($version)]($style) ";
+        style = "red";
+      };
+      nodejs = {
+        symbol = "${nf "e718"} ";
+        format = "[$symbol($version)]($style) ";
+        style = "green";
+      };
+      python = {
+        symbol = "${nf "e73c"} ";
+        format = "[$symbol($version)( \\($virtualenv\\))]($style) ";
+        style = "yellow";
+      };
+      fill.symbol = " ";
+      cmd_duration = {
+        min_time = 2000; # erst ab 2 s anzeigen
+        format = "[${nf "f252"} $duration]($style) ";
+        style = "yellow";
+      };
+      time = {
+        disabled = false;
+        time_format = "%H:%M";
+        format = "[${nf "f017"} $time]($style)";
+        style = "muted";
+      };
+      character = {
+        success_symbol = "[❯](bold green)";
+        error_symbol = "[❯](bold red)";
+        vimcmd_symbol = "[❮](bold accent)";
+      };
+    };
+  };
+
+  # ── Helfer für die Shell ────────────────────────────────────────────
+  # fzf: Strg + R durchsucht den Verlauf, Strg + T Dateien, Alt + C Ordner
+  programs.fzf = {
+    enable = true;
+    enableZshIntegration = true;
+    defaultOptions = [
+      "--height=45%"
+      "--layout=reverse"
+      "--border=rounded"
+      "--info=inline-right"
+      "--prompt='${nf "f002"}  '"
+      "--pointer=▌"
+      "--marker=▏"
+      "--scrollbar=│"
+    ];
+    colors = {
+      bg = "-1"; # Terminal-Hintergrund (durchscheinend)
+      "bg+" = h c.surface;
+      fg = h c.foreground;
+      "fg+" = h c.foreground;
+      hl = h c.accent;
+      "hl+" = h c.accentAlt;
+      info = h c.muted;
+      prompt = h c.accent;
+      pointer = h c.accent;
+      marker = h c.success;
+      spinner = h c.accentAlt;
+      header = h c.accent;
+      border = h c.overlay;
+      gutter = "-1";
+    };
+  };
+
+  # eza statt ls: Symbole, Git-Status, Ordner zuerst
+  programs.eza = {
+    enable = true;
+    enableZshIntegration = true;
+    icons = "auto";
+    git = true;
+    extraOptions = [ "--group-directories-first" ];
+  };
+
+  # zoxide: `cd` merkt sich Ordner und springt mit einem Teil des Namens hin
+  # (`cd conf` → ~/nixos-conf). Die Liste liegt nur im RAM (home/traces.nix).
+  programs.zoxide = {
+    enable = true;
+    enableZshIntegration = true;
+    options = [ "--cmd cd" ];
+  };
+
+  # Farben für ls und die Vervollständigung (LS_COLORS)
+  programs.dircolors = {
+    enable = true;
+    enableZshIntegration = true;
+  };
+
+  # Systeminfo mit NixOS-Logo (beim Öffnen eines Terminals, siehe initContent oben)
+  programs.fastfetch = {
+    enable = true;
+    settings = {
+      logo = {
+        source = "nixos_small";
+        color = {
+          "1" = "blue";
+          "2" = "cyan";
+        };
+        padding = {
+          top = 1;
+          right = 3;
+        };
+      };
+      display = {
+        separator = "  ";
+        color.keys = "blue";
+      };
+      modules = [
+        "break"
+        {
+          type = "os";
+          key = nf "f313";
+        }
+        {
+          type = "kernel";
+          key = nf "f17c";
+        }
+        {
+          type = "wm";
+          key = nf "f2d0";
+        }
+        {
+          type = "shell";
+          key = nf "f120";
+        }
+        {
+          type = "terminal";
+          key = nf "f489";
+        }
+        {
+          type = "packages";
+          key = nf "f487";
+        }
+        {
+          type = "memory";
+          key = nf "f2db";
+        }
+        {
+          type = "uptime";
+          key = nf "f017";
+        }
+        "break"
+        {
+          type = "colors";
+          symbol = "circle";
+        }
+      ];
+    };
   };
 
   # bat: "ansi" = Terminalfarben (Gogh)

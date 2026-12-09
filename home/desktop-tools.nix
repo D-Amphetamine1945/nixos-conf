@@ -130,20 +130,20 @@ in
         inner-pad = 8;
       };
       colors = {
-        background = "${c.background}f2";
+        background = "${c.background}d9"; # durchscheinend, Hyprland macht dahinter unscharf
         text = "${c.foreground}ff";
         prompt = "${c.accent}ff";
         placeholder = "${c.muted}ff";
         input = "${c.foreground}ff";
         match = "${c.accent}ff";
-        selection = "${c.surface}ff";
+        selection = "${c.accent}33";
         selection-text = "${c.foreground}ff";
         selection-match = "${c.accentAlt}ff";
         border = "${c.accent}ff";
       };
       border = {
         width = 2;
-        radius = 8;
+        radius = 14;
       };
     };
   };
@@ -153,12 +153,12 @@ in
     enable = true;
     settings = {
       font = "JetBrainsMono Nerd Font 11";
-      background-color = "${h c.background}f2";
+      background-color = "${h c.background}d9"; # durchscheinend (Blur)
       text-color = h c.foreground;
       border-color = h c.accent;
       progress-color = "over ${h c.normal.blue}";
       border-size = 2;
-      border-radius = 8;
+      border-radius = 12;
       padding = "10";
       margin = "10";
       width = 360;

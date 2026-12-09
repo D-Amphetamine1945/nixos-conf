@@ -22,11 +22,27 @@ in
     enable = true;
     systemd.enable = true; # startet automatisch mit Hyprland
 
+    # Schwebende Inseln (links, Mitte, rechts) mit Abstand zum Rand, durchscheinend; Hyprland
+    # macht den Hintergrund dahinter unscharf (Layer-Regel in hyprland.lua).
     settings.main = {
       layer = "top";
       position = "top";
-      height = 30;
+      height = 34;
       spacing = 4;
+      margin-top = 8;
+      margin-left = 14;
+      margin-right = 14;
+
+      # Workspaces als Punkte, der aktive wird zur Pille
+      "hyprland/workspaces" = {
+        format = "{icon}";
+        format-icons = {
+          default = nf "f10c"; # Kreis
+          active = nf "f111"; # gefüllter Kreis
+          urgent = nf "f06a"; # Ausrufezeichen
+        };
+        persistent-workspaces."*" = 5;
+      };
 
       modules-left = [
         "hyprland/workspaces"
@@ -108,41 +124,58 @@ in
       }
 
       window#waybar {
-        background: alpha(${h c.background}, 0.92);
+        background: transparent;
         color: ${h c.foreground};
-        border-bottom: 2px solid ${h c.surface};
+      }
+
+      /* Die drei Inseln */
+      .modules-left, .modules-center, .modules-right {
+        background: alpha(${h c.background}, 0.72);
+        border: 1px solid alpha(${h c.overlay}, 0.7);
+        border-radius: 14px;
+        padding: 0 6px;
       }
 
       tooltip {
-        background: ${h c.surface};
+        background: alpha(${h c.background}, 0.95);
         border: 1px solid ${h c.accent};
-        border-radius: 6px;
+        border-radius: 12px;
       }
       tooltip label { color: ${h c.foreground}; }
 
+      #workspaces { margin: 4px 0; }
       #workspaces button {
-        padding: 0 8px;
-        color: ${h c.muted};
+        padding: 0 6px;
+        margin: 0 2px;
+        color: ${h c.overlay};
         background: transparent;
+        border-radius: 10px;
+        transition: all 0.3s cubic-bezier(0.05, 0.9, 0.1, 1.0);
       }
+      #workspaces button.persistent { color: ${h c.overlay}; }
+      #workspaces button:not(.empty) { color: ${h c.muted}; }
       #workspaces button:hover {
-        background: ${h c.surface};
+        color: ${h c.foreground};
+        background: alpha(${h c.accent}, 0.2);
         box-shadow: none;
       }
       #workspaces button.active {
         color: ${h c.background};
-        background: ${h c.accent};
-        border-radius: 6px;
+        background: linear-gradient(90deg, ${h c.accent}, ${h c.accentAlt});
+        padding: 0 16px;
       }
       #workspaces button.urgent {
         color: ${h c.background};
         background: ${h c.urgent};
-        border-radius: 6px;
       }
 
       #window, #clock, #custom-mullvad, #network, #pulseaudio, #cpu, #memory, #tray, #custom-power {
         padding: 0 10px;
+        margin: 4px 0;
+        border-radius: 10px;
       }
+      #window { color: ${h c.muted}; }
+      #clock { font-weight: bold; }
 
       #clock                      { color: ${h c.warning}; }
       #network                    { color: ${h c.accentAlt}; }
@@ -155,7 +188,10 @@ in
       #custom-mullvad.connecting  { color: ${h c.warning}; }
       #custom-mullvad.disconnected { color: ${h c.urgent}; }
       #custom-power                { color: ${h c.urgent}; padding-right: 14px; }
-      #custom-power:hover          { background: ${h c.surface}; }
+      #custom-power:hover          { background: alpha(${h c.urgent}, 0.2); }
+      #network:hover, #pulseaudio:hover, #custom-mullvad:hover, #clock:hover {
+        background: alpha(${h c.accent}, 0.15);
+      }
     '';
   };
 }

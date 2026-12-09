@@ -5,6 +5,8 @@
 # aus theme/gogh.nix als Lua-Variablen ein.
 {
   config,
+  lib,
+  osConfig,
   pkgs,
   palette,
   ...
@@ -15,10 +17,19 @@ let
   rgb = hex: "rgb(${hex})";
   font = "JetBrainsMono Nerd Font";
 
-  # Hintergrundbild: Verlauf in Gogh-Farben (eigenes Bild: Pfad unten ersetzen)
+  # Hintergrundbild: weiche Farbwolken in Gogh-Farben (Aurora) auf dem dunklen Hintergrund.
+  # Klein gemalt, unscharf gemacht und hochskaliert (schnell); feines Rauschen gegen
+  # Farbstufen. Eigenes Bild: unten bei services.hyprpaper den Pfad ersetzen.
   wallpaper = pkgs.runCommand "gogh-wallpaper" { nativeBuildInputs = [ pkgs.imagemagick ]; } ''
     mkdir -p $out
-    magick -size 3840x2160 radial-gradient:'#${c.surface}'-'#${c.background}' $out/wallpaper.png
+    magick -size 480x270 xc:'#${c.background}' \
+      -fill '#${c.accent}88'         -draw 'ellipse 110,70 150,80 0,360' \
+      -fill '#${c.bright.magenta}66' -draw 'ellipse 380,210 160,90 0,360' \
+      -fill '#${c.accentAlt}55'      -draw 'ellipse 340,40 90,55 0,360' \
+      -fill '#${c.normal.blue}44'    -draw 'ellipse 150,240 120,60 0,360' \
+      -blur 0x45 -resize '3840x2160!' \
+      -attenuate 0.05 +noise Gaussian \
+      PNG24:$out/wallpaper.png
   '';
 
   dpms = action: "hyprctl dispatch 'hl.dsp.dpms({ action = \"${action}\" })'";
@@ -26,12 +37,17 @@ let
   luaPrelude = ''
     -- ── Generiert aus theme/gogh.nix – Farben dort ändern ─────────────
     local theme = {
-        active   = "${rgba c.accent "ee"}",
-        active2  = "${rgba c.accentAlt "ee"}",
-        inactive = "${rgba c.surface "aa"}",
-        shadow   = 0x99000000,
+        active         = "${rgba c.accent "ee"}",
+        active2        = "${rgba c.accentAlt "ee"}",
+        inactive       = "${rgba c.surface "aa"}",
+        shadow         = "rgba(000000aa)",
+        shadowInactive = "rgba(00000055)",
+        glow           = "${rgba c.accent "38"}",
+        none           = "rgba(00000000)",
     }
     local cursor = { theme = "${config.home.pointerCursor.name}", size = ${toString config.home.pointerCursor.size} }
+    -- In einer VM (my.vmGuest) rechnet die Grafik meist auf der CPU: Effekte sparsamer
+    local vm = ${lib.boolToString (osConfig.my.vmGuest != "none")}
 
   '';
 in

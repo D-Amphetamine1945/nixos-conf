@@ -1,5 +1,5 @@
-# Entwicklung: Rust, Node.js/TypeScript, Python, direnv, fastfetch
-# Schalter: my.dev.enable (modules/features.nix). fastfetch ist immer da.
+# Entwicklung: Rust, Node.js/TypeScript, Python, direnv
+# Schalter: my.dev.enable (modules/features.nix). fastfetch: home/terminal.nix
 {
   lib,
   osConfig,
@@ -9,9 +9,7 @@
 {
   config = lib.mkMerge [
     {
-      # System-Info (Nachfolger von neofetch)
-      home.packages = [ pkgs.fastfetch ];
-      programs.zsh.shellAliases.neofetch = "fastfetch";
+      programs.zsh.shellAliases.neofetch = "fastfetch"; # Nachfolger von neofetch
     }
 
     (lib.mkIf osConfig.my.dev.enable {
