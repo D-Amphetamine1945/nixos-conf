@@ -44,7 +44,7 @@ modules/                   System (NixOS), default.nix bindet alles ein
     gpu.nix                Treiber für amd / nvidia / intel
     yubikey.nix            YubiKey (pcscd, udev, Tools)
     vm-guest.nix           Gast-Werkzeuge, wenn der Rechner eine VM ist (Zwischenablage, Auflösung;
-                           + vm-guest/: Hyprland-Patch für VMware/VirtualBox)
+                           + vm-guest/: Hyprland-Fix für VMware/VirtualBox)
   boot/
     loader.nix             systemd-boot
     secureboot.nix         Secure Boot (lanzaboote)
@@ -128,14 +128,13 @@ secrets/                   verschlüsselte Secrets (siehe secrets/README.md)
    - fragt, ob der Rechner eine VM ist (erkennt VMware, VirtualBox, QEMU, Hyper-V und schlägt
      es vor). Dann kommen die Gast-Werkzeuge dazu: Zwischenablage mit dem Host, Auflösung
      passend zum VM-Fenster (`modules/system/vm-guest.nix`). In VMware und VirtualBox kommt ein
-     Patch für Hyprland dazu, ohne den dort jedes Programm abstürzt, das auf der Grafikkarte
-     zeichnet (Ghostty, Hintergrundbild, AyuGram …),
+     kleiner Fix für Hyprland dazu, ohne den dort jedes Programm abstürzt, das auf der
+     Grafikkarte zeichnet (Ghostty, Hintergrundbild, AyuGram …),
    - meldet neue Dateien bei Git an (Flakes sehen nur Dateien, die Git kennt),
    - baut das System und schaltet um (`nixos-rebuild switch`).
 
    Der erste Build dauert ein paar Minuten länger: lanzaboote (Secure Boot) und VeraCrypt werden
-   kompiliert (VeraCrypt ist nicht frei lizenziert und liegt deshalb nicht im Binary-Cache), in
-   VMware und VirtualBox auch Hyprland (wegen des Patches).
+   kompiliert (VeraCrypt ist nicht frei lizenziert und liegt deshalb nicht im Binary-Cache).
 
    **Hardware-Config:** Das Skript ersetzt den Platzhalter, erkennt die Hardware
    (`nixos-generate-config`) und ergänzt, was der Installer bei „System verschlüsseln“ nur in

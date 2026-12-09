@@ -29,6 +29,54 @@ let
     }
     .${vm};
 
+  # Fix für Hyprland mit vmwgfx (vm-guest/hyprland-vmwgfx.c), als kleine Bibliothek
+  vmwgfxFix = pkgs.stdenv.mkDerivation {
+    pname = "hyprland-vmwgfx-fix";
+    version = "1";
+    src = ./vm-guest/hyprland-vmwgfx.c;
+    dontUnpack = true;
+    strictDeps = true;
+    nativeBuildInputs = [ pkgs.pkg-config ];
+    buildInputs = [ pkgs.libdrm ];
+    buildPhase = ''
+      runHook preBuild
+      $CC -O2 -Wall -Werror -shared -fPIC -o libhyprland-vmwgfx.so "$src" \
+        $(pkg-config --cflags --libs libdrm)
+      runHook postBuild
+    '';
+    installPhase = ''
+      runHook preInstall
+      install -Dm755 libhyprland-vmwgfx.so $out/lib/libhyprland-vmwgfx.so
+      runHook postInstall
+    '';
+  };
+
+  # Hyprland aus nixpkgs, beim Start mit dem Fix geladen. start-hyprland (Sitzung im Login)
+  # sucht Hyprland über PATH und findet so diesen Starter. Überschreibbar wie das Original,
+  # das NixOS-Modul setzt darüber enableXWayland.
+  hyprlandVmwgfx = lib.makeOverridable (
+    {
+      enableXWayland ? true,
+    }:
+    let
+      hyprland = pkgs.hyprland.override { inherit enableXWayland; };
+    in
+    pkgs.symlinkJoin {
+      name = "hyprland-vmwgfx-${hyprland.version}";
+      inherit (hyprland) version passthru;
+      meta = hyprland.meta // {
+        outputsToInstall = [ "out" ]; # Handbuchseiten sind in paths schon dabei
+      };
+      paths = [ hyprland ] ++ lib.optional (hyprland ? man) hyprland.man;
+      nativeBuildInputs = [ pkgs.makeWrapper ];
+      postBuild = ''
+        rm $out/bin/Hyprland
+        makeWrapper ${hyprland}/bin/Hyprland $out/bin/Hyprland \
+          --prefix LD_PRELOAD : ${vmwgfxFix}/lib/libhyprland-vmwgfx.so
+      '';
+    }
+  ) { };
+
   # Dienst in der Hyprland-Sitzung für Gast-Werkzeuge, die nur X11 können. Ohne die
   # Variablen würde GTK Wayland nehmen, und die X11-Zwischenablage bliebe leer.
   x11SessionService = description: exec: {
@@ -59,14 +107,12 @@ in
 
     # Mit vmwgfx wirft Hyprland jedes Programm raus, das auf der GPU zeichnet (Ghostty,
     # hyprpaper, Qt-Apps wie AyuGram, Electron, mpv …): "invalid arguments for
-    # wl_surface.attach" bzw. "Broken pipe". Ursache ist ein Fehler in Hyprland, der Patch
-    # behebt ihn für alle Programme. Details im Kopf der Patch-Datei.
-    # Hyprland wird dafür in der VM selbst gebaut (nicht aus dem Cache): Der erste rebuild
-    # dauert dann ein paar Minuten länger. Echte Hardware nimmt weiter das fertige Paket.
+    # wl_surface.attach" bzw. "Broken pipe". Ursache ist ein Fehler in Hyprland; der Fix in
+    # vm-guest/hyprland-vmwgfx.c behebt ihn für alle Programme (Details dort).
+    # Hyprland selbst bleibt unverändert aus dem Binary-Cache, nur dieser Fix wird gebaut
+    # (wenige Sekunden). Echte Hardware bekommt nichts davon.
     (lib.mkIf (gpuDriver == "vmwgfx") {
-      programs.hyprland.package = pkgs.hyprland.overrideAttrs (old: {
-        patches = (old.patches or [ ]) ++ [ ./vm-guest/hyprland-vmwgfx.patch ];
-      });
+      programs.hyprland.package = hyprlandVmwgfx;
     })
 
     (lib.mkIf (vm == "vmware") {

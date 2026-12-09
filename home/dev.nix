@@ -61,7 +61,7 @@ in
         (pythonCmd "python3" "")
         (pythonCmd "pip" "-m pip")
         (pythonCmd "pip3" "-m pip")
-        uv # Projekte (uv init/add/run), venvs, Werkzeuge (uv tool = pipx)
+        pkgs.uv # Projekte (uv init/add/run), venvs, Werkzeuge (uv tool = pipx); `uv` oben ist der Pfad
         ruff # Linter + Formatter
       ];
 
