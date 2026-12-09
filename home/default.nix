@@ -26,6 +26,11 @@
 
   programs.home-manager.enable = true;
 
+  # Keine Manpage aller Home-Manager-Optionen (`man home-configuration.nix`): Sie wird lokal
+  # gebaut und ließ den Rebuild scheitern. Die Optionen stehen auch online:
+  # https://nix-community.github.io/home-manager/options.xhtml
+  manual.manpages.enable = false;
+
   xdg.userDirs = {
     enable = true;
     createDirectories = true;

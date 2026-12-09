@@ -8,7 +8,13 @@
 #   - Nicht notion-app-enhanced aus nixpkgs: inoffizieller Build von 2021 mit
 #     veraltetem Electron (ungepatchte Sicherheitslücken).
 # Starten: Fuzzel → "Notion", oder `notion` im Terminal.
-{ pkgs, ... }:
+# Schalter: my.notion.enable (modules/features.nix)
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   notion = pkgs.writeShellScriptBin "notion" ''
     exec ${pkgs.ungoogled-chromium}/bin/chromium \
@@ -27,7 +33,7 @@ let
     categories = [ "Office" ];
   };
 in
-{
+lib.mkIf config.my.notion.enable {
   environment.systemPackages = [
     notion
     desktopItem

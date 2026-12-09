@@ -1,10 +1,16 @@
 # Element: eigenes Theme "Gogh" (Element ergänzt damit seine mitgelieferte config.json)
-{ palette, ... }:
+# Schalter: my.element.enable (modules/features.nix)
+{
+  lib,
+  osConfig,
+  palette,
+  ...
+}:
 let
   c = palette;
   h = hex: "#${hex}";
 in
-{
+lib.mkIf osConfig.my.element.enable {
   xdg.configFile."Element/config.json".text = builtins.toJSON {
     default_theme = "custom-Gogh";
     setting_defaults = {

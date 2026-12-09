@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Hardware-Config für diesen Rechner erzeugen – README → Installation, Schritt 3.
+# scripts/install.sh ruft es beim ersten Lauf selbst auf.
 #
 # Ersetzt hosts/desktop/hardware-configuration.nix durch die Hardware-Erkennung des laufenden
 # Systems (nixos-generate-config) und ergänzt, was der grafische Installer bei „System
@@ -141,5 +142,7 @@ if [ -n "$disk_swap" ]; then
   note "wird er nicht mehr benutzt, Swap läuft dann nur noch im RAM (zram, modules/traces.nix)."
 fi
 
-echo
-echo "Fertig. Weiter mit README → Installation, Schritt 4 (git add -A, nixos-rebuild)."
+if [ -z "${INSTALL_SH:-}" ]; then # nicht von scripts/install.sh aufgerufen
+  echo
+  echo "Fertig. Weiter mit: bash scripts/install.sh (README → Installation, Schritt 3)."
+fi

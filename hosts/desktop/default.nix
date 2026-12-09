@@ -2,6 +2,7 @@
 {
   imports = [
     ./hardware-configuration.nix
+    ./features.nix # optionale Programme – ändern mit `bash scripts/install.sh`
     ../../modules
   ];
 
@@ -15,6 +16,10 @@
 
   # Secure Boot – vorher README → Secure Boot lesen (Firmware muss in den Setup Mode)
   my.secureBoot.enable = true;
+
+  # Grafische Passwortabfrage beim Booten (README → Passwortabfrage beim Booten). Zurück zur
+  # Textabfrage:
+  # my.bootSplash.enable = false;
 
   # Notabschaltung, wenn bei gesperrtem Bildschirm ein USB-Gerät angesteckt oder abgezogen
   # wird. Bei Fehlalarmen (README → Spuren & Notfall) hier ausschalten:

@@ -20,10 +20,8 @@ in
 
   config = lib.mkMerge [
     {
-      hardware.graphics = {
-        enable = true;
-        enable32Bit = true; # Steam / Proton
-      };
+      # 32-Bit-Treiber nur mit Gaming (modules/gaming.nix)
+      hardware.graphics.enable = true;
     }
 
     (lib.mkIf (gpu == "amd") {

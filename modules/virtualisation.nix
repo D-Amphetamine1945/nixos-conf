@@ -7,7 +7,9 @@
 #   2. Netzwerkkarten, die am Host vorbei direkt ins LAN gehen (Bridge, Macvtap,
 #      Usermode …), verhindern den Start der VM. Siehe README → VMs.
 #   3. QEMU läuft nicht als root.
+# Schalter: my.vms.enable (modules/features.nix)
 {
+  config,
   lib,
   pkgs,
   username,
@@ -91,7 +93,7 @@ let
     esac
   '';
 in
-{
+lib.mkIf config.my.vms.enable {
   virtualisation.libvirtd = {
     enable = true;
     qemu = {

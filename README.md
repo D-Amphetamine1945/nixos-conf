@@ -7,7 +7,7 @@ Flake + Home Manager, nixpkgs-unstable.
 
 | Bereich | Was |
 |---|---|
-| Desktop | Hyprland (Lua-Config), greetd + tuigreet, Waybar, Fuzzel, Mako, hyprlock, hypridle, hyprpaper, hyprpolkitagent, Power-Menü, Nachtlicht (hyprsunset) |
+| Desktop | Hyprland (Lua-Config), Plymouth (Passwortabfrage beim Booten), greetd + tuigreet, Waybar, Fuzzel, Mako, hyprlock, hypridle, hyprpaper, hyprpolkitagent, Power-Menü, Nachtlicht (hyprsunset) |
 | Apps | Brave, Mullvad Browser, KeePassXC, VeraCrypt, Signal, Element, Vesktop (Vencord), AyuGram, MEGAcmd, Claude Code, VS Code, Notion (Web-App), OBS Studio, GNOME Text Editor (`$EDITOR`) |
 | Sicherheit | Secure Boot (lanzaboote), USBGuard, RAM-Verschlüsselung (AMD SME), LUKS-Schlüssel beim Ausschalten gelöscht, Ruhezustand (Hibernation) aus, MAC-Randomisierung, Mullvad verbindet beim Booten, MEGAcmd-Dienste eingeschränkt. Hintergrund: [README-Security.md](README-Security.md) |
 | Spuren | Logs, Verläufe, `/tmp`, Swap und Vorschaubilder nur im RAM, Log-Archiv verschlüsselt zu MEGA, Notabschaltung (Tastenkürzel, USB bei gesperrtem Bildschirm, falsche Passwörter oder Duress-Passwort am Sperrbildschirm), automatisch sperren und herunterfahren |
@@ -22,15 +22,21 @@ Flake + Home Manager, nixpkgs-unstable.
 | Verschlüsselung | age, sops-nix, VeraCrypt |
 | Backup | restic: `~/Documents` täglich, gespiegelt nach MEGA (MEGAcmd) |
 
+Gaming, Notion, VMs, Entwicklung, Docker und einzelne Apps lassen sich pro Rechner abwählen:
+[Optionale Programme](#optionale-programme).
+
 ## Struktur
 
 ```
 flake.nix                  Einstiegspunkt – Benutzername & Hostname hier
 README-Security.md         Angriffe mit Zugriff auf den Rechner: DMA, Kaltstart
+scripts/install.sh         Installieren: optionale Programme wählen, dann nixos-rebuild
 scripts/hardware-config.sh Hardware-Config + Verschlüsselung nach der Installation übernehmen
 theme/gogh.nix             Farbpalette – alle Farben kommen von hier
 hosts/desktop/             Rechner-spezifisch (GPU, Hardware, stateVersion)
+  features.nix             Auswahl der optionalen Programme (schreibt scripts/install.sh)
 modules/                   System (NixOS)
+  features.nix             Schalter für optionale Programme (Gaming, Notion, VMs …)
   core.nix                 Boot, Nix, Sprache, Benutzer, System-Tools
   gpu.nix                  Treiber für amd / nvidia / intel
   desktop.nix              Hyprland, Login, Audio, Schlüsselbund, Schriften
@@ -47,6 +53,7 @@ modules/                   System (NixOS)
   security.nix             USBGuard, Ruhezustand aus, Kernel-Härtung, RAM-Verschlüsselung,
                            LUKS-Schlüssel löschen, Notabschaltung, USB- und Sperrbildschirm-Wächter
   secureboot.nix           Secure Boot (lanzaboote)
+  boot-splash.nix          Passwortabfrage beim Booten (Plymouth) in Gogh-Farben
   traces.nix               Logs, Verläufe, /tmp, Swap nur im RAM, keine Coredumps
   log-archive.nix          Logs beim Herunterfahren verschlüsselt zu MEGA
   notion.nix               Notion als App-Fenster (ungoogled-chromium)
@@ -86,12 +93,21 @@ secrets/                   verschlüsselte Secrets (siehe secrets/README.md)
    git clone https://github.com/D-Amphetamine1945/nixos-conf.git ~/nixos-conf
    cd ~/nixos-conf
    ```
-3. **Hardware-Config erzeugen** (ersetzt den Platzhalter, ohne sudo starten, es fragt selbst):
+3. **Installieren** (ohne sudo starten, es fragt selbst):
    ```sh
-   bash scripts/hardware-config.sh
+   bash scripts/install.sh
    ```
-   Das Skript erkennt die Hardware (`nixos-generate-config`) und ergänzt, was der Installer bei
-   „System verschlüsseln“ nur in seine eigene `/etc/nixos/configuration.nix` schreibt:
+   Das Skript
+   - erzeugt die Hardware-Config (`scripts/hardware-config.sh`, Details unten),
+   - fragt, welche [optionalen Programme](#optionale-programme) du willst (Gaming, Notion, VMs …),
+   - meldet neue Dateien bei Git an (Flakes sehen nur Dateien, die Git kennt),
+   - baut das System und schaltet um (`nixos-rebuild switch`).
+
+   Der erste Build dauert ein paar Minuten länger: lanzaboote (Secure Boot) wird kompiliert.
+
+   **Hardware-Config:** Das Skript ersetzt den Platzhalter, erkennt die Hardware
+   (`nixos-generate-config`) und ergänzt, was der Installer bei „System verschlüsseln“ nur in
+   seine eigene `/etc/nixos/configuration.nix` schreibt:
    - die LUKS-Zeile der Systempartition (`boot.initrd.luks.devices."luks-…"`). Ohne sie fragt
      das System beim Booten nicht nach dem Passwort und startet nicht.
    - `boot.loader.efi.efiSysMountPoint`, falls die EFI-Partition unter `/boot/efi` hängt.
@@ -100,26 +116,50 @@ secrets/                   verschlüsselte Secrets (siehe secrets/README.md)
    Bewusst **nicht** übernommen: Keyfiles (`boot.initrd.secrets`) und verschlüsselter Swap. Ein
    Keyfile läge unverschlüsselt auf der Boot-Partition. Öffnet ein Keyfile des Installers die
    Systempartition, warnt das Skript und zeigt den Befehl, um es zu entfernen. Es zeigt am Ende,
-   was es eingetragen hat. Mehrfach ausführen schadet nicht.
-4. **Wichtig für Flakes:** neue Dateien müssen in Git bekannt sein:
-   ```sh
-   git add -A
-   ```
-5. System bauen und umschalten (`nixbox` = `hostname` aus `flake.nix`):
-   ```sh
-   sudo nixos-rebuild switch --flake .#nixbox \
-     --option experimental-features "nix-command flakes"
-   ```
-   Der erste Build dauert ein paar Minuten länger: lanzaboote (Secure Boot) wird kompiliert.
-6. Neustarten → Login über tuigreet → Hyprland startet.
-7. **USBGuard-Regeln erzeugen**, solange alle eigenen USB-Geräte stecken (siehe [USBGuard](#usbguard)).
-8. **Secure Boot einschalten** (siehe [Secure Boot](#secure-boot)).
+   was es eingetragen hat. Neu erzeugen (z. B. nach neuer Hardware): `bash scripts/hardware-config.sh`.
+4. Neustarten → Login über tuigreet → Hyprland startet.
+5. **USBGuard-Regeln erzeugen**, solange alle eigenen USB-Geräte stecken (siehe [USBGuard](#usbguard)).
+6. **Secure Boot einschalten** (siehe [Secure Boot](#secure-boot)).
+
+## Optionale Programme
+
+Diese Programme kann jeder Rechner einzeln abwählen. Standard: alle an.
+
+| Schalter | Was | Größe (grob) |
+|---|---|---|
+| `gaming` | Steam, Proton-GE, GameMode, Gamescope, MangoHud, 32-Bit-Grafiktreiber | mehrere GB |
+| `notion` | Notion-App-Fenster mit eigenem Chromium | ca. 0,5 GB |
+| `vms` | QEMU/KVM, libvirt, virt-manager, Kill-Switch | ca. 1 GB |
+| `dev` | Rust, Node.js/TypeScript, Python, direnv | ca. 1–2 GB |
+| `docker` | Docker rootless | ca. 0,3 GB |
+| `vscode`, `claudeCode`, `obs` | VS Code, Claude Code, OBS Studio | je 0,2–0,5 GB |
+| `signal`, `element`, `vesktop`, `ayugram` | Signal, Element, Vesktop (Discord), AyuGram (Telegram) | je 0,2–0,4 GB |
+| `mullvadBrowser` | Mullvad Browser | ca. 0,3 GB |
+
+Auswahl ändern: `bash scripts/install.sh` fragt jeden Schalter ab (Enter behält die bisherige
+Auswahl) und baut danach neu. Die Auswahl steht in `hosts/desktop/features.nix`, dort geht es
+auch von Hand (`true`/`false`, dann `rebuild`).
+
+| Aufruf | Wirkung |
+|---|---|
+| `bash scripts/install.sh` | fragen, bauen, umschalten |
+| `bash scripts/install.sh -y` | ohne Fragen mit der bisherigen Auswahl |
+| `bash scripts/install.sh boot` | erst beim nächsten Start umschalten (auch `test`, `build`, `dry-build`) |
+| `bash scripts/install.sh -- --show-trace` | alles nach `--` geht an `nixos-rebuild` |
+
+Abgeschaltete Programme belegen weiter Platz, solange ältere Generationen sie enthalten. Die
+löscht `nh clean` nach 14 Tagen. Sofort freigeben: `nh clean all --keep 1` (danach gibt es kein
+Zurück zu älteren Generationen).
+
+Neuer Schalter: in `modules/features.nix` anlegen, im Modul mit `lib.mkIf` nutzen und in
+`scripts/install.sh` in die Liste `features` eintragen.
 
 ## Alltag
 
 | Befehl | Wirkung |
 |---|---|
 | `rebuild` | Config anwenden (`nh os switch`) |
+| `bash scripts/install.sh` | [Optionale Programme](#optionale-programme) an-/abschalten und anwenden |
 | `update` | Pakete aktualisieren (flake.lock) und anwenden |
 | `nh clean all` | Alte Generationen löschen (läuft auch automatisch) |
 | `sudo nixos-rebuild switch --rollback` | Vorherige Generation (alternativ im Bootmenü wählen) |
@@ -317,6 +357,20 @@ Einrichtung nach der Installation (einmalig):
 Startet danach nichts mehr: im BIOS Secure Boot ausschalten, dann startet der Rechner wie vorher.
 Die Schlüssel liegen in `/var/lib/sbctl` auf der verschlüsselten Platte. Nach einer
 Neuinstallation entstehen neue, dann die Schritte 2–4 wiederholen.
+
+## Passwortabfrage beim Booten
+
+Das LUKS-Passwort fragt Plymouth grafisch ab, im Stil des Sperrbildschirms
+(`modules/boot-splash.nix`). Kernel-Meldungen erscheinen dabei nicht auf dem Bildschirm, im
+Journal (`journalctl -b`) stehen sie weiterhin. `Esc` schaltet zwischen Bild und
+Boot-Meldungen um. Die Tastaturbelegung ist dieselbe wie bei der Textabfrage vorher.
+
+Beim Herunterfahren bleibt Plymouth aus: Sein Prozess könnte die Systemplatte offen halten,
+dann bliebe der LUKS-Schlüssel im RAM ([README-Security.md](README-Security.md#luks-schlüssel-beim-ausschalten-prüfen)).
+
+Bleibt der Bildschirm beim Start schwarz oder erscheint kein Eingabefeld: im Bootmenü die
+vorherige Generation wählen, dann in `hosts/desktop/default.nix` `my.bootSplash.enable = false;`
+setzen. Danach fragt das System wieder als Textzeile.
 
 ## Spuren & Notfall
 

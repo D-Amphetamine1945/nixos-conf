@@ -1,6 +1,14 @@
 # Anwendungen (systemweit). Terminal, Editor, Browser-Konfig usw. liegen in ../home.
-{ pkgs, ... }:
+# Optionale Programme haben einen Schalter my.<name>.enable (modules/features.nix).
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
+  my = config.my;
+
   # Signal und Element sollen ihre Schlüssel im Schlüsselbund (gnome-keyring)
   # ablegen. Unter Hyprland erkennen Electron-Apps den Desktop nicht und
   # würden sonst den unverschlüsselten "basic"-Speicher nutzen.
@@ -18,33 +26,34 @@ let
   element = pkgs.element-desktop.override { commandLineArgs = keyringFlag; };
 in
 {
-  environment.systemPackages = with pkgs; [
-    # Passwörter & Verschlüsselung
-    keepassxc
-    veracrypt
+  environment.systemPackages =
+    with pkgs;
+    [
+      # Passwörter & Verschlüsselung
+      keepassxc
+      veracrypt
 
+      # Cloud (Backup und Log-Archiv laden über MEGAcmd hoch)
+      megacmd
+
+      # Medien
+      mpv
+    ]
     # Kommunikation
-    signal
-    element
-    vesktop # Discord-Client mit Vencord
-    ayugram-desktop # Telegram-Client
-
+    ++ lib.optional my.signal.enable signal
+    ++ lib.optional my.element.enable element
+    ++ lib.optional my.vesktop.enable vesktop # Discord-Client mit Vencord
+    ++ lib.optional my.ayugram.enable ayugram-desktop # Telegram-Client
     # Browser (Brave: siehe brave.nix + home/brave.nix)
-    mullvad-browser # bewusst ohne Anpassungen (Fingerprint!)
-
-    # Cloud & Entwicklung
-    megacmd
-    claude-code
-
-    # Medien
-    mpv
-  ];
+    ++ lib.optional my.mullvadBrowser.enable mullvad-browser # bewusst ohne Anpassungen (Fingerprint!)
+    # Entwicklung
+    ++ lib.optional my.claudeCode.enable claude-code;
 
   # ── OBS Studio (Aufnahme & Streaming) ───────────────────────────────
   # Bildschirmaufnahme unter Wayland: Quelle "Bildschirmaufnahme (PipeWire)",
   # Hyprland fragt dann, welcher Bildschirm/welches Fenster.
   programs.obs-studio = {
-    enable = true;
+    enable = my.obs.enable;
     plugins = with pkgs.obs-studio-plugins; [
       obs-pipewire-audio-capture # Ton einzelner Apps aufnehmen statt nur "alles"
     ];

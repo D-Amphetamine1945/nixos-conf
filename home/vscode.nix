@@ -2,7 +2,13 @@
 #
 # Hinweis: Weil die settings.json von Nix verwaltet wird, ist sie schreibgeschützt.
 # Einstellungen also hier ändern (oder den userSettings-Block entfernen).
-{ lib, palette, ... }:
+# Schalter: my.vscode.enable (modules/features.nix)
+{
+  lib,
+  osConfig,
+  palette,
+  ...
+}:
 let
   c = palette;
   h = hex: "#${hex}";
@@ -29,7 +35,7 @@ let
 in
 {
   programs.vscode = {
-    enable = true;
+    enable = osConfig.my.vscode.enable;
     profiles.default.userSettings = {
       "workbench.colorTheme" = "Default Dark Modern";
       "window.titleBarStyle" = "custom";
