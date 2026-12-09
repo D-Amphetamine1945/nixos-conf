@@ -8,7 +8,7 @@ Flake + Home Manager, nixpkgs-unstable.
 | Bereich | Was |
 |---|---|
 | Desktop | Hyprland (Lua-Config), Plymouth (Passwortabfrage beim Booten), greetd + tuigreet, Waybar, Fuzzel, Mako, hyprlock, hypridle, hyprpaper, hyprpolkitagent, Power-Menü, Nachtlicht (hyprsunset) |
-| Apps | Brave, Mullvad Browser, KeePassXC, VeraCrypt, Signal, Element, Vesktop (Vencord), AyuGram, MEGAcmd, Claude Code, VS Code, Notion (Web-App), OBS Studio, GNOME Text Editor (`$EDITOR`) |
+| Apps | Brave, Mullvad Browser, KeePassXC, VeraCrypt, Signal, Element, Vesktop (Vencord), AyuGram, MEGAcmd, Claude Code, VS Code, OBS Studio, GNOME Text Editor (`$EDITOR`) |
 | Sicherheit | Secure Boot (lanzaboote), USBGuard, RAM-Verschlüsselung (AMD SME), LUKS-Schlüssel beim Ausschalten gelöscht, Ruhezustand (Hibernation) aus, MAC-Randomisierung, Mullvad verbindet beim Booten, MEGAcmd-Dienste eingeschränkt. Hintergrund: [README-Security.md](README-Security.md) |
 | Spuren | Logs, Verläufe, `/tmp`, Swap und Vorschaubilder nur im RAM, Log-Archiv verschlüsselt zu MEGA, Notabschaltung (Tastenkürzel, USB bei gesperrtem Bildschirm, falsche Passwörter oder Duress-Passwort am Sperrbildschirm), automatisch sperren und herunterfahren |
 | Dateien & Medien | PCManFM, xarchiver (+ unrar), imv (Bilder), zathura (PDF), mpv |
@@ -22,7 +22,7 @@ Flake + Home Manager, nixpkgs-unstable.
 | Verschlüsselung | age, sops-nix, VeraCrypt |
 | Backup | restic: `~/Documents` täglich, gespiegelt nach MEGA (MEGAcmd) |
 
-Gaming, Notion, VMs, Entwicklung, Docker und einzelne Apps lassen sich pro Rechner abwählen:
+Gaming, VMs, Entwicklung, Docker und einzelne Apps lassen sich pro Rechner abwählen:
 [Optionale Programme](#optionale-programme).
 
 ## Struktur
@@ -35,28 +35,46 @@ scripts/hardware-config.sh Hardware-Config + Verschlüsselung nach der Installat
 theme/gogh.nix             Farbpalette – alle Farben kommen von hier
 hosts/desktop/             Rechner-spezifisch (GPU, Hardware, stateVersion)
   features.nix             Auswahl der optionalen Programme (schreibt scripts/install.sh)
-modules/                   System (NixOS)
-  features.nix             Schalter für optionale Programme (Gaming, Notion, VMs …)
-  core.nix                 Boot, Nix, Sprache, Benutzer, System-Tools
-  gpu.nix                  Treiber für amd / nvidia / intel
-  desktop.nix              Hyprland, Login, Audio, Schlüsselbund, Schriften
-  network.nix              DNS, Mullvad, WireGuard, Netzwerk-Tools
-  apps.nix                 Anwendungen
-  brave.nix                Brave-Richtlinien + Erweiterungen
-  virtualisation.nix       QEMU / libvirt, Mullvad-Kill-Switch für VMs
-  dev.nix                  Docker (rootless), nix-ld
-  gaming.nix               Steam & Co.
-  yubikey.nix              YubiKey (pcscd, udev, Tools)
-  secrets.nix              sops-nix – hier Secrets deklarieren
-  mega.nix                 MEGA-Ordner für Backup und Log-Archiv, Einschränkungen der MEGAcmd-Dienste
-  backup.nix               restic-Backup, Spiegel nach MEGA
-  security.nix             USBGuard, Ruhezustand aus, Kernel-Härtung, RAM-Verschlüsselung,
-                           LUKS-Schlüssel löschen, Notabschaltung, USB- und Sperrbildschirm-Wächter
-  secureboot.nix           Secure Boot (lanzaboote)
-  boot-splash.nix          Passwortabfrage beim Booten (Plymouth) in Gogh-Farben
-  traces.nix               Logs, Verläufe, /tmp, Swap nur im RAM, keine Coredumps
-  log-archive.nix          Logs beim Herunterfahren verschlüsselt zu MEGA
-  notion.nix               Notion als App-Fenster (ungoogled-chromium)
+modules/                   System (NixOS), default.nix bindet alles ein
+  features.nix             Schalter für optionale Programme (Gaming, VMs …)
+  system/                  Grundsystem
+    core.nix               Nix, Sprache, Benutzer, Firmware, zram
+    desktop.nix            Hyprland, Login, Audio, Schlüsselbund, Schriften
+    gpu.nix                Treiber für amd / nvidia / intel
+    yubikey.nix            YubiKey (pcscd, udev, Tools)
+  boot/
+    loader.nix             systemd-boot
+    secureboot.nix         Secure Boot (lanzaboote)
+    splash.nix             Passwortabfrage beim Booten (Plymouth) in Gogh-Farben
+  network/
+    base.nix               NetworkManager, MAC-Randomisierung, lokale Namen, Firewall
+    dns.nix                Cloudflare-DNS, nur verschlüsselt (DNS-over-TLS)
+  vpn/
+    mullvad.nix            Mullvad: verbindet beim Booten, Lockdown-Modus, Multihop
+    company-vpn.nix        WireGuard company_vpn, an Mullvad vorbei
+  security/
+    secrets.nix            sops-nix – hier Secrets deklarieren, Benutzer-Passwörter
+    usbguard.nix           USBGuard + Benachrichtigungen
+    emergency.nix          Notabschaltung
+    usb-lock-guard.nix     USB-Wächter
+    lockscreen-guard.nix   Sperrbildschirm-Wächter, Duress-Passwort
+  hardening/
+    memory.nix             Ruhezustand aus, ptrace, init_on_free, RAM-Verschlüsselung
+    luks-wipe.nix          LUKS-Schlüssel beim Ausschalten löschen
+    traces.nix             Logs, Verläufe, /tmp, Swap nur im RAM, keine Coredumps
+  services/
+    mega.nix               MEGA-Ordner für Backup und Log-Archiv, Einschränkungen der MEGAcmd-Dienste
+    backup.nix             restic-Backup, Spiegel nach MEGA
+    log-archive.nix        Logs beim Herunterfahren verschlüsselt zu MEGA
+  programs/
+    apps.nix               Anwendungen
+    brave.nix              Brave-Richtlinien + Erweiterungen
+    gaming.nix             Steam & Co.
+    dev.nix                Docker (rootless), nix-ld
+    vms.nix                QEMU / libvirt, Mullvad-Kill-Switch für VMs
+  tools/
+    cli.nix                git, curl, ripgrep, fd, htop, btop …
+    network.nix            Netzwerk-Tools: nmap, dig, mtr, tcpdump, Wireshark …
 home/                      Benutzer (Home Manager)
   hyprland/hyprland.lua    Hyprland-Config (Tastenkürzel, Monitore, Regeln)
   hyprland/default.nix     hyprlock, hypridle, hyprpaper, Nachtlicht
@@ -99,11 +117,12 @@ secrets/                   verschlüsselte Secrets (siehe secrets/README.md)
    ```
    Das Skript
    - erzeugt die Hardware-Config (`scripts/hardware-config.sh`, Details unten),
-   - fragt, welche [optionalen Programme](#optionale-programme) du willst (Gaming, Notion, VMs …),
+   - fragt, welche [optionalen Programme](#optionale-programme) du willst (Gaming, VMs …),
    - meldet neue Dateien bei Git an (Flakes sehen nur Dateien, die Git kennt),
    - baut das System und schaltet um (`nixos-rebuild switch`).
 
-   Der erste Build dauert ein paar Minuten länger: lanzaboote (Secure Boot) wird kompiliert.
+   Der erste Build dauert ein paar Minuten länger: lanzaboote (Secure Boot) und VeraCrypt werden
+   kompiliert (VeraCrypt ist nicht frei lizenziert und liegt deshalb nicht im Binary-Cache).
 
    **Hardware-Config:** Das Skript ersetzt den Platzhalter, erkennt die Hardware
    (`nixos-generate-config`) und ergänzt, was der Installer bei „System verschlüsseln“ nur in
@@ -128,7 +147,6 @@ Diese Programme kann jeder Rechner einzeln abwählen. Standard: alle an.
 | Schalter | Was | Größe (grob) |
 |---|---|---|
 | `gaming` | Steam, Proton-GE, GameMode, Gamescope, MangoHud, 32-Bit-Grafiktreiber | mehrere GB |
-| `notion` | Notion-App-Fenster mit eigenem Chromium | ca. 0,5 GB |
 | `vms` | QEMU/KVM, libvirt, virt-manager, Kill-Switch | ca. 1 GB |
 | `dev` | Rust, Node.js/TypeScript, Python, direnv | ca. 1–2 GB |
 | `docker` | Docker rootless | ca. 0,3 GB |
@@ -193,7 +211,7 @@ Diese Einstellungen lassen sich nicht deklarativ setzen:
   - Shields → „Tracker & Werbung blockieren“ auf **Aggressiv**
   - Einstellungen → Datenschutz → **„Do Not Track“** an
   - Optional: Darstellung → Design **GTK**, damit Brave die Gogh-Farben übernimmt
-  - Schon per Richtlinie gesetzt, u. a.: nur die Erweiterungen aus `modules/brave.nix` (weitere
+  - Schon per Richtlinie gesetzt, u. a.: nur die Erweiterungen aus `modules/programs/brave.nix` (weitere
     lassen sich nicht installieren, ID dort eintragen) und nur HTTPS (`http://`-Seiten erst nach
     einer Warnung)
 - **KeePassXC** → Einstellungen → Allgemein → Benutzeroberfläche → Design **„Klassisch“** (dann gelten die Gogh-Farben aus Qt)
@@ -201,11 +219,9 @@ Diese Einstellungen lassen sich nicht deklarativ setzen:
   `mullvad/account` steht: Mullvad meldet sich beim Booten selbst an und verbindet sich, noch
   vor dem Login (App über das VPN-Symbol in der Waybar). Standard bei jedem Start:
   **Lockdown-Modus** (ohne VPN gar kein Internet) und **Multihop** (Frankfurt → zufälliger
-  Ausgang). Änderungen in der App gelten bis zum Neustart (`modules/network.nix`).
+  Ausgang). Änderungen in der App gelten bis zum Neustart (`modules/vpn/mullvad.nix`).
   WLAN mit Login-Seite: `mullvad lockdown-mode set off`, im Browser anmelden, Mullvad
   verbinden, dann wieder `mullvad lockdown-mode set on`.
-- **Notion** → im Notion-Fenster einmal anmelden, das bleibt gespeichert. Links aus Notion öffnen
-  sich im selben Chromium-Profil, nicht in Brave.
 - **Monitore**: Auflösung, Bildrate und Anordnung in `home/hyprland/hyprland.lua` (Namen: `hyprctl monitors`)
 
 Eigene Themes ohne Nix-Anbindung: Vesktop, AyuGram, Steam, Signal.
@@ -216,7 +232,7 @@ Systemweit **Cloudflare** (`1.1.1.1`, `1.0.0.1`, `2606:4700:4700::1111`, `2606:4
 über systemd-resolved, **ausschließlich verschlüsselt** (DNS-over-TLS mit Zertifikatsprüfung,
 kein Rückfall auf Klartext). In Netzen, die Port 853 blocken (manche Hotel-/Bahn-WLANs mit
 Login-Seite), gibt es dadurch kein DNS. Dann Mullvad verbinden. DNS vom Router wird ignoriert;
-lokale Namen stehen deshalb fest in `networking.hosts` (`modules/network.nix`),
+lokale Namen stehen deshalb fest in `networking.hosts` (`modules/network/base.nix`),
 z. B. `fritz.box` → `192.168.178.1`.
 Ist Mullvad verbunden, nutzt das System Mullvads DNS. Brave nutzt zusätzlich
 Cloudflare per DNS-over-HTTPS.
@@ -242,13 +258,13 @@ Passwörter, Schlüssel und Tokens verschlüsselt im Repo (sops + age). Schlüss
 KeePassXC), YubiKey (zum Bearbeiten), DEV (Windows-PC) und ein eigener Host-Schlüssel (zum Booten).
 Dazu kommt der Log-Schlüssel, der nur das [Log-Archiv](#log-archiv) verschlüsselt.
 Einrichtung und Beispiele in [secrets/README.md](secrets/README.md), deklariert werden sie in
-`modules/secrets.nix`. Bearbeiten unter NixOS: `secrets` (YubiKey berühren).
+`modules/security/secrets.nix`. Bearbeiten unter NixOS: `secrets` (YubiKey berühren).
 
 ## Backup
 
 restic sichert `~/Documents` täglich, verschlüsselt und mit Versionen (7 Tage, 4 Wochen,
 12 Monate), nach `/var/lib/restic/documents` auf der Systemplatte. Nach jedem erfolgreichen
-Lauf wird das Repository nach MEGA gespiegelt (`modules/backup.nix`). MEGA bekommt nur, was
+Lauf wird das Repository nach MEGA gespiegelt (`modules/services/backup.nix`). MEGA bekommt nur, was
 restic schon verschlüsselt hat.
 
 Dokumente und [Log-Archiv](#log-archiv) liegen im selben MEGA-Ordner, `my.mega.folder` in
@@ -316,7 +332,7 @@ sudo systemctl restart usbguard
 Danach sind genau diese Geräte auch beim erneuten Einstecken erlaubt. Geräte ohne Seriennummer
 (oft Tastatur und Maus) gelten dabei nur am selben USB-Anschluss. An einem anderen Anschluss
 einmal mit `allow-device -p` freigeben.
-Optional strenger: in `modules/security.nix` `presentDevicePolicy = "apply-policy"` setzen. Dann
+Optional strenger: in `modules/security/usbguard.nix` `presentDevicePolicy = "apply-policy"` setzen. Dann
 gelten die Regeln auch beim Booten, und ein heimlich angestecktes Gerät kommt auch nach einem
 Neustart nicht durch.
 
@@ -333,7 +349,7 @@ freigeben.
 ## Secure Boot
 
 Mit Secure Boot startet die Firmware nur Bootloader und Kernel, die mit deinem eigenen Schlüssel
-signiert sind (`modules/secureboot.nix`, lanzaboote). Ohne könnte jemand mit kurzem Zugriff den
+signiert sind (`modules/boot/secureboot.nix`, lanzaboote). Ohne könnte jemand mit kurzem Zugriff den
 Kernel auf der unverschlüsselten Boot-Partition austauschen und beim nächsten Start dein
 LUKS-Passwort mitlesen.
 
@@ -361,7 +377,7 @@ Neuinstallation entstehen neue, dann die Schritte 2–4 wiederholen.
 ## Passwortabfrage beim Booten
 
 Das LUKS-Passwort fragt Plymouth grafisch ab, im Stil des Sperrbildschirms
-(`modules/boot-splash.nix`). Kernel-Meldungen erscheinen dabei nicht auf dem Bildschirm, im
+(`modules/boot/splash.nix`). Kernel-Meldungen erscheinen dabei nicht auf dem Bildschirm, im
 Journal (`journalctl -b`) stehen sie weiterhin. `Esc` schaltet zwischen Bild und
 Boot-Meldungen um. Die Tastaturbelegung ist dieselbe wie bei der Textabfrage vorher.
 
@@ -375,7 +391,7 @@ setzen. Danach fragt das System wieder als Textzeile.
 ## Spuren & Notfall
 
 Was auf der Platte liegt, kann lesen, wer das LUKS-Passwort hat oder den laufenden Rechner in
-die Hände bekommt. Deshalb landet dort möglichst wenig (`modules/traces.nix`, `home/traces.nix`).
+die Hände bekommt. Deshalb landet dort möglichst wenig (`modules/hardening/traces.nix`, `home/traces.nix`).
 
 **Nur im RAM**, beim Herunterfahren weg:
 
@@ -408,7 +424,7 @@ das den Rechner wach hält (z. B. ein Video), hält auch das auf.
 
 ### Log-Archiv
 
-Bei jedem normalen Herunterfahren und Neustart (`modules/log-archive.nix`) werden gesammelt:
+Bei jedem normalen Herunterfahren und Neustart (`modules/services/log-archive.nix`) werden gesammelt:
 Login-Zeiten (auch `sudo`), WLAN-Verbindungen, USB-Ereignisse und die Verläufe aus
 `/run/session-history`. Das Ganze wird komprimiert (meist wenige KB), mit dem Log-Schlüssel
 (`&logs` in `.sops.yaml`) verschlüsselt und nach MEGA in `logs/` neben das Dokumente-Backup
@@ -453,7 +469,7 @@ eingeschaltet werden: [README-Security.md → Kaltstart](README-Security.md#kalt
 ### USB-Wächter
 
 Wird bei gesperrtem Bildschirm ein USB-Gerät angesteckt oder abgezogen: Notabschaltung
-(`modules/security.nix`). Das richtet sich gegen Zugriff auf den laufenden Rechner, z. B. mit
+(`modules/security/usb-lock-guard.nix`). Das richtet sich gegen Zugriff auf den laufenden Rechner, z. B. mit
 einem Maus-Jiggler, der ihn wach hält, oder mit Forensik-Hardware. Das gilt auch für Geräte,
 die USBGuard blockiert.
 
@@ -475,7 +491,7 @@ Thunderbolt-/USB4-Geräte sieht der USB-Wächter nicht, siehe
 
 ### Sperrbildschirm-Wächter
 
-Bei gesperrtem Bildschirm (`modules/security.nix`):
+Bei gesperrtem Bildschirm (`modules/security/lockscreen-guard.nix`):
 
 - **5 falsche Passwörter:** Notabschaltung. Es zählen hyprlock und die Text-Konsolen
   (`Strg+Alt+F2` …) zusammen, denn die sind auch bei gesperrtem Bildschirm erreichbar. Nach dem
@@ -503,7 +519,7 @@ nicht sehen, ob er ausgelöst hat.
 ## VMs
 
 virt-manager mit der Verbindung **„QEMU/KVM“** und dem Netz **„default“** (NAT). Nach außen
-sehen VMs **nur deine Mullvad-IP** (`modules/virtualisation.nix`):
+sehen VMs **nur deine Mullvad-IP** (`modules/programs/vms.nix`):
 
 - **Kill-Switch:** Traffic aus VMs darf nur durch den Mullvad-Tunnel (`wg0-mullvad`). Ist
   Mullvad getrennt, haben VMs kein Netz. Heimnetz und Router sind für VMs nie erreichbar.
@@ -531,14 +547,14 @@ standardmäßig an, siehe [Einmalig von Hand](#einmalig-von-hand)):
 | getrennt | kein Internet (Zeitüberschreitung) |
 
 Kein Netz trotz verbundenem Mullvad: auf dem Host `ip link | grep mullvad` prüfen. Heißt das
-Interface nicht `wg0-mullvad`, in `modules/virtualisation.nix` `mullvadIf` anpassen. Was der
+Interface nicht `wg0-mullvad`, in `modules/programs/vms.nix` `mullvadIf` anpassen. Was der
 Kill-Switch verwirft, zeigen die Zähler in `sudo nft list table inet vm_killswitch`.
 
 ## company_vpn
 
 WireGuard-Tunnel ins Firmennetz (nur `10.8.0.0/24` und `10.11.0.0/24`). Er läuft **nicht durch
 Mullvad**, sondern direkt über die normale Verbindung, der Server sieht deine echte IP.
-Einrichtung: `modules/network.nix`, Schlüssel und Gegenstelle: `company_vpn/…` in
+Einrichtung: `modules/vpn/company-vpn.nix`, Schlüssel und Gegenstelle: `company_vpn/…` in
 `secrets/secrets.yaml`.
 
 | Befehl | Wirkung |

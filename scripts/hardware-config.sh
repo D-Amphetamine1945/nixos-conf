@@ -10,7 +10,7 @@
 #   - boot.loader.efi.efiSysMountPoint, falls die EFI-Partition nicht unter /boot hängt.
 #   - system.stateVersion in hosts/desktop/default.nix.
 # Bewusst NICHT übernommen: Keyfiles (boot.initrd.secrets) und verschlüsselter Swap. Ein
-# Keyfile läge unverschlüsselt auf der Boot-Partition (siehe modules/traces.nix).
+# Keyfile läge unverschlüsselt auf der Boot-Partition (siehe modules/hardening/traces.nix).
 #
 # Im installierten System als normaler Benutzer ausführen (fragt selbst nach sudo).
 # Mehrfach ausführen schadet nicht.
@@ -139,7 +139,7 @@ fi
 disk_swap=$(swapon --noheadings --show=NAME 2>/dev/null | grep -v '^/dev/zram' || true)
 if [ -n "$disk_swap" ]; then
   note "Hinweis: Swap auf der Platte aktiv ($(echo "$disk_swap" | tr '\n' ' ')). Nach dem rebuild"
-  note "wird er nicht mehr benutzt, Swap läuft dann nur noch im RAM (zram, modules/traces.nix)."
+  note "wird er nicht mehr benutzt, Swap läuft dann nur noch im RAM (zram, modules/hardening/traces.nix)."
 fi
 
 if [ -z "${INSTALL_SH:-}" ]; then # nicht von scripts/install.sh aufgerufen

@@ -1,4 +1,5 @@
-# Basis: Boot, Nix, Sprache, Benutzer, System-Tools
+# Basis: Nix, Sprache, Benutzer, Firmware, zram
+# (Bootloader: boot/loader.nix, Kommandozeilen-Tools: tools/cli.nix)
 {
   pkgs,
   username,
@@ -6,17 +7,6 @@
   ...
 }:
 {
-  # ── Boot ────────────────────────────────────────────────────────────
-  boot.loader = {
-    systemd-boot = {
-      enable = true;
-      configurationLimit = 10;
-    };
-    efi.canTouchEfiVariables = true;
-  };
-  # Neuester Kernel (gut für AMD/Gaming, bei NVIDIA eher beim Standard bleiben):
-  # boot.kernelPackages = pkgs.linuxPackages_latest;
-
   # ── Nix ─────────────────────────────────────────────────────────────
   nix.settings = {
     experimental-features = [
@@ -72,19 +62,4 @@
   # zram: komprimierter Swap im Arbeitsspeicher (bis zu 50 % des RAMs). Wird vor dem
   # Swap auf der Platte genutzt: schneller, und ausgelagerte Daten bleiben im RAM.
   zramSwap.enable = true;
-
-  # ── System-Tools ────────────────────────────────────────────────────
-  environment.systemPackages = with pkgs; [
-    git
-    curl
-    wget
-    ripgrep
-    fd
-    htop
-    btop
-    unzip
-    p7zip
-    pciutils
-    usbutils
-  ];
 }

@@ -100,7 +100,7 @@ Es öffnet sich ein Editor mit Klartext. Beim Speichern verschlüsselt sops auto
 ```yaml
 restic:
   password: <langes zufälliges Passwort>   # für das Backup, siehe README → Backup
-company_vpn:                               # WireGuard-Tunnel aus modules/network.nix
+company_vpn:                               # WireGuard-Tunnel aus modules/vpn/company-vpn.nix
   privateKey: <PrivateKey aus [Interface]>
   presharedKey: <PresharedKey aus [Peer]>
   publicKey: <PublicKey aus [Peer]>
@@ -117,7 +117,7 @@ Danach `git add secrets/secrets.yaml`. Die Datei ist verschlüsselt und darf ins
 
 ## 5. In der Config verwenden
 
-In `modules/secrets.nix` deklarieren (Name = Pfad in der YAML-Datei):
+In `modules/security/secrets.nix` deklarieren (Name = Pfad in der YAML-Datei):
 
 ```nix
 sops.secrets."wireguard/wg0" = { };                      # nur root
@@ -133,7 +133,7 @@ networking.wg-quick.interfaces.wg0.privateKeyFile = config.sops.secrets."wiregua
 **Als Teil einer Config-Datei:** Sollen auch Werte geheim bleiben, für die es keine
 `…File`-Option gibt (z. B. Endpoint eines VPNs), eine sops-Vorlage nehmen
 (`sops.templates`, Platzhalter `config.sops.placeholder."<name>"`). Beispiel: `company_vpn`
-in `modules/network.nix`.
+in `modules/vpn/company-vpn.nix`.
 
 **Tokens für die Shell:** nicht global in der zsh exportieren. Sonst sieht jeder Prozess aus
 dem Terminal den Token, auch Install-Skripte von npm- oder pip-Paketen.
@@ -148,7 +148,7 @@ dem Terminal den Token, auch Install-Skripte von npm- oder pip-Paketen.
 ## 6. Login-Passwörter (Benutzer und root)
 
 Die Passwörter von deinem Benutzer und root kommen aus `user/password` und `root/password`
-(`modules/secrets.nix`). Dort steht nur der **Hash**, nie das Passwort selbst. `passwd` wirkt
+(`modules/security/secrets.nix`). Dort steht nur der **Hash**, nie das Passwort selbst. `passwd` wirkt
 nicht mehr dauerhaft.
 
 **Passwort ändern:** Hash erzeugen, in `secrets.yaml` eintragen (in `'…'`), `rebuild`.

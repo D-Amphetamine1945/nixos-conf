@@ -11,7 +11,7 @@
 }:
 let
   # Verläufe von zsh, bash, less, Python und Node: nur im RAM, bis zum Herunterfahren.
-  # Beim Herunterfahren sichert log-archive.nix sie verschlüsselt.
+  # Beim Herunterfahren sichert ../services/log-archive.nix sie verschlüsselt.
   historyDir = "/run/session-history";
 
   # Diese Verzeichnisse kommen in den RAM (tmpfs) – Pfad = Größenlimit
@@ -89,7 +89,7 @@ in
   boot.kernel.sysctl."fs.suid_dumpable" = 0;
 
   # ── Swap nur im RAM ─────────────────────────────────────────────────
-  # zram (core.nix) ist komprimierter Swap im Arbeitsspeicher, ohne Rückschreiben auf die
+  # zram (../system/core.nix) ist komprimierter Swap im Arbeitsspeicher, ohne Rückschreiben auf die
   # Platte. Swap auf der Platte ist hart abgeschaltet, auch wenn der Installer welchen
   # anlegt (README → Installation: "Kein Swap").
   swapDevices = lib.mkForce [ ];

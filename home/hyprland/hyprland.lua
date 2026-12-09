@@ -100,7 +100,7 @@ hl.bind(mod .. " + J", hl.dsp.layout("togglesplit"))
 hl.bind(mod .. " + L",         hl.dsp.exec_cmd("loginctl lock-session"))
 hl.bind(mod .. " + SHIFT + E", hl.dsp.exit())
 hl.bind(mod .. " + Escape",    hl.dsp.exec_cmd("powermenu")) -- Sperren/Abmelden/Neustart/…
--- Notabschaltung: sofort aus, auch auf dem Sperrbildschirm (modules/security.nix)
+-- Notabschaltung: sofort aus, auch auf dem Sperrbildschirm (modules/security/emergency.nix)
 hl.bind(mod .. " + CTRL + ALT + Escape", hl.dsp.exec_cmd("systemctl start --no-block emergency-poweroff.service"), { locked = true })
 
 -- Screenshots: Druck = Bereich, Shift+Druck = ganzer Bildschirm, Super+Druck = Bereich als Datei

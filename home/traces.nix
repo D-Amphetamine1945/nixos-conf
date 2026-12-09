@@ -1,5 +1,5 @@
 # Spuren vermeiden (Benutzerseite): Vorschaubilder, "Zuletzt verwendet", Verläufe und
-# KeePassXC-Zustand landen nur im RAM oder gar nicht. Systemseite: modules/traces.nix
+# KeePassXC-Zustand landen nur im RAM oder gar nicht. Systemseite: modules/hardening/traces.nix
 # Übersicht: README → Spuren & Notfall
 {
   config,

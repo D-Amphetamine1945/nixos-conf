@@ -11,7 +11,7 @@
 }:
 let
   cfg = config.my.backup;
-  hasSecrets = builtins.pathExists ../secrets/secrets.yaml;
+  hasSecrets = builtins.pathExists ../../secrets/secrets.yaml;
   megaRepo = "${config.my.mega.folder}/documents";
 
   # Spiegelt das lokale Repository nach MEGA: lädt fehlende Dateien hoch und löscht dort,

@@ -1,25 +1,53 @@
 # Alle System-Module (NixOS). Benutzer-Konfiguration liegt in ../home.
 {
   imports = [
-    ./features.nix
-    ./core.nix
-    ./gpu.nix
-    ./desktop.nix
-    ./network.nix
-    ./apps.nix
-    ./brave.nix
-    ./virtualisation.nix
-    ./dev.nix
-    ./gaming.nix
-    ./yubikey.nix
-    ./secrets.nix
-    ./mega.nix
-    ./backup.nix
-    ./security.nix
-    ./secureboot.nix
-    ./boot-splash.nix
-    ./traces.nix
-    ./log-archive.nix
-    ./notion.nix
+    ./features.nix # Schalter für optionale Programme
+
+    # Grundsystem
+    ./system/core.nix
+    ./system/desktop.nix
+    ./system/gpu.nix
+    ./system/yubikey.nix
+
+    # Booten
+    ./boot/loader.nix
+    ./boot/secureboot.nix
+    ./boot/splash.nix
+
+    # Netzwerk
+    ./network/base.nix
+    ./network/dns.nix
+
+    # VPN
+    ./vpn/mullvad.nix
+    ./vpn/company-vpn.nix
+
+    # Sicherheit
+    ./security/secrets.nix
+    ./security/usbguard.nix
+    ./security/emergency.nix
+    ./security/usb-lock-guard.nix
+    ./security/lockscreen-guard.nix
+
+    # Härtung
+    ./hardening/memory.nix
+    ./hardening/luks-wipe.nix
+    ./hardening/traces.nix
+
+    # Dienste
+    ./services/mega.nix
+    ./services/backup.nix
+    ./services/log-archive.nix
+
+    # Programme
+    ./programs/apps.nix
+    ./programs/brave.nix
+    ./programs/gaming.nix
+    ./programs/dev.nix
+    ./programs/vms.nix
+
+    # Tools
+    ./tools/cli.nix
+    ./tools/network.nix
   ];
 }

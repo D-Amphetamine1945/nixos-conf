@@ -41,7 +41,7 @@ in
     syntaxHighlighting.enable = true;
     history = {
       # Nur im RAM, gilt bis zum Herunterfahren; dann verschlüsselt ins Log-Archiv
-      # (modules/traces.nix, modules/log-archive.nix)
+      # (modules/hardening/traces.nix, modules/services/log-archive.nix)
       path = "/run/session-history/${username}/zsh_history";
       size = 50000;
       save = 50000;

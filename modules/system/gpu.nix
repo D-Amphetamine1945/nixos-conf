@@ -20,7 +20,7 @@ in
 
   config = lib.mkMerge [
     {
-      # 32-Bit-Treiber nur mit Gaming (modules/gaming.nix)
+      # 32-Bit-Treiber nur mit Gaming (modules/programs/gaming.nix)
       hardware.graphics.enable = true;
     }
 

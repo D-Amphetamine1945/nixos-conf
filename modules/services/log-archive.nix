@@ -1,11 +1,11 @@
 # Logs beim Herunterfahren sichern: Login-Zeiten, WLAN-Verbindungen, USB-Ereignisse und
-# Shell-Verläufe der laufenden Sitzung (alles nur im RAM, siehe traces.nix) werden
+# Shell-Verläufe der laufenden Sitzung (alles nur im RAM, siehe ../hardening/traces.nix) werden
 # zusammengefasst, komprimiert, mit dem Log-Schlüssel (&logs in .sops.yaml) verschlüsselt
 # und nach MEGA hochgeladen. Entschlüsseln kann sie nur, wer dessen privaten Teil hat.
 #
 # Ablauf: Archiv → /var/lib/log-archive/outbox (verschlüsselt) → Upload → löschen.
 # Klappt der Upload nicht (offline, Mullvad getrennt …), bleibt es dort und geht beim
-# nächsten Herunterfahren mit. Notabschaltungen (security.nix) überspringen das bewusst.
+# nächsten Herunterfahren mit. Notabschaltungen (../security/emergency.nix) überspringen das bewusst.
 # Lesen: README → Spuren & Notfall
 {
   config,
@@ -23,7 +23,7 @@ let
     let
       found = lib.findFirst (m: m != null) null (
         map (builtins.match "[[:space:]]*- &logs (age1[0-9a-z]+)[[:space:]]*") (
-          lib.splitString "\n" (builtins.readFile ../.sops.yaml)
+          lib.splitString "\n" (builtins.readFile ../../.sops.yaml)
         )
       );
     in
@@ -53,7 +53,7 @@ let
     j -u NetworkManager --grep 'Activation: starting connection|Connected to wireless network|state change: .* -> (activated|disconnected|failed)|new lease' \
       > "$work/wifi.log"
     { j -u usbguard; j -t usb-lock-guard; } > "$work/usb.log"
-    cp -r /run/session-history "$work/history" 2>/dev/null || true # siehe traces.nix
+    cp -r /run/session-history "$work/history" 2>/dev/null || true # siehe ../hardening/traces.nix
 
     # ── 2. Komprimieren + verschlüsseln (Text schrumpft mit zstd -19 auf wenige KB) ──
     mkdir -p ${outbox}

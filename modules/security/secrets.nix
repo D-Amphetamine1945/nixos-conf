@@ -12,7 +12,7 @@
   ...
 }:
 let
-  secretsFile = ../secrets/secrets.yaml;
+  secretsFile = ../../secrets/secrets.yaml;
   # Hier liegen die Passwort-Hashes, die NixOS tatsächlich setzt (siehe loginPasswords unten)
   passwordDir = "/run/login-passwords";
 in

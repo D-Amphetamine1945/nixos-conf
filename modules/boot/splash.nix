@@ -64,7 +64,7 @@ let
     cat > $dir/gogh.plymouth <<EOF
     [Plymouth Theme]
     Name=Gogh
-    Description=Passwortabfrage in Gogh-Farben (modules/boot-splash.nix)
+    Description=Passwortabfrage in Gogh-Farben (modules/boot/splash.nix)
     ModuleName=two-step
 
     [two-step]
@@ -130,9 +130,9 @@ in
     # ── Kein Plymouth beim Herunterfahren ───────────────────────────────
     # Für den Ausschalt-Bildschirm startet Plymouth einen Prozess von der Systemplatte, der bis
     # zum Schluss weiterläuft. Hält er dabei Dateien der Platte offen, lässt sie sich nicht
-    # aushängen, das LUKS-Gerät bleibt offen und der Schlüssel im RAM (security.nix → LUKS-
-    # Schlüssel beim Ausschalten löschen). Ausgeschlossen ist das nicht, deshalb läuft Plymouth
-    # nur beim Booten. Beim Ausschalten sieht der Bildschirm aus wie bisher.
+    # aushängen, das LUKS-Gerät bleibt offen und der Schlüssel im RAM
+    # (../hardening/luks-wipe.nix). Ausgeschlossen ist das nicht, deshalb läuft Plymouth nur
+    # beim Booten. Beim Ausschalten sieht der Bildschirm aus wie bisher.
     systemd.services =
       lib.genAttrs
         [

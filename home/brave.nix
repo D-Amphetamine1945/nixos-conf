@@ -1,5 +1,5 @@
 # Brave – Paket & Startoptionen.
-# Richtlinien und Erweiterungen (systemweit erzwungen): modules/brave.nix
+# Richtlinien und Erweiterungen (systemweit erzwungen): modules/programs/brave.nix
 {
   programs.brave = {
     enable = true;

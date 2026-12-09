@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installieren und optionale Programme an/aus: fragt pro Programm (Gaming, Notion, VMs …),
+# Installieren und optionale Programme an/aus: fragt pro Programm (Gaming, VMs …),
 # ob es auf diesen Rechner soll, und baut dann das System mit nixos-rebuild.
 #
 #   bash scripts/install.sh                   fragen, bauen, umschalten
@@ -24,7 +24,6 @@ hw="$repo/hosts/desktop/hardware-configuration.nix"
 # Neuer Eintrag: auch in modules/features.nix.
 features=(
   "gaming|Gaming|Steam, Proton-GE, GameMode, Gamescope, MangoHud, 32-Bit-Grafiktreiber|mehrere GB"
-  "notion|Notion|App-Fenster in eigenem Chromium (ungoogled-chromium)|ca. 0,5 GB"
   "vms|VMs|QEMU/KVM, libvirt, virt-manager, Mullvad-Kill-Switch für VMs|ca. 1 GB"
   "dev|Entwicklung|Rust, Node.js/TypeScript, Python (uv, ruff), direnv|ca. 1–2 GB"
   "docker|Docker|rootless, mit compose und buildx|ca. 0,3 GB"
@@ -115,7 +114,7 @@ hostname=$(flake_value hostname)
 username=$(flake_value username)
 [ -n "$hostname" ] || die "hostname nicht in flake.nix gefunden."
 
-# Die Config verwaltet die Benutzer selbst (users.mutableUsers = false, modules/secrets.nix).
+# Die Config verwaltet die Benutzer selbst (users.mutableUsers = false, modules/security/secrets.nix).
 # Heißt der Benutzer in flake.nix anders als der angemeldete, passt danach kein Login mehr.
 if [ -n "$username" ] && [ "$username" != "$(id -un)" ]; then
   echo "WARNUNG: flake.nix legt den Benutzer \"$username\" an, angemeldet bist du als \"$(id -un)\"."

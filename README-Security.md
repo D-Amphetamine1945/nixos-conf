@@ -28,7 +28,7 @@ Sperrbildschirm, Festplattenverschlüsselung und Secure Boot helfen dagegen nich
 braucht kein Passwort und ändert nichts auf der Platte.
 
 **Warum USBGuard und der USB-Wächter nicht reichen:** Beide sehen nur USB-Geräte
-(`SUBSYSTEM=="usb"` in `modules/security.nix`). Ein Thunderbolt-Gerät meldet sich als
+(`SUBSYSTEM=="usb"` in `modules/security/usb-lock-guard.nix`). Ein Thunderbolt-Gerät meldet sich als
 PCIe-Gerät an. Ohne USB-Teil bemerkt der Wächter es gar nicht. Hat es einen (z. B. ein Dock),
 löst er zwar die Notabschaltung aus, das Auslesen kann bis dahin aber schon laufen.
 
@@ -67,7 +67,7 @@ Im BIOS:
    die Einstellungen zurückstellt.
 
 **Optional, in der Config noch nicht aktiv:** Kernel-Parameter, die die IOMMU strenger nutzen.
-In `modules/security.nix` bei `boot.kernelParams` ergänzen:
+In `modules/hardening/memory.nix` bei `boot.kernelParams` ergänzen:
 
 ```nix
 "iommu=force"                # IOMMU immer nutzen
@@ -100,7 +100,7 @@ entschlüsseln.
 
 ### Was die Config tut
 
-Alles in `modules/security.nix`:
+In `modules/hardening/memory.nix` und `modules/hardening/luks-wipe.nix`:
 
 | Schutz | Wirkung | Greift bei |
 |---|---|---|
@@ -111,7 +111,7 @@ Alles in `modules/security.nix`:
 Wird der Strom einfach abgeschaltet, läuft kein Herunterfahren mehr, das etwas löschen könnte.
 Dann schützt nur noch die RAM-Verschlüsselung. Sie muss im BIOS eingeschaltet werden.
 
-**Swap** liegt nur im RAM (zram, `modules/traces.nix`), auf der Platte gibt es keinen. Mit
+**Swap** liegt nur im RAM (zram, `modules/hardening/traces.nix`), auf der Platte gibt es keinen. Mit
 RAM-Verschlüsselung ist er verschlüsselt wie der restliche Speicher und beim Ausschalten weg.
 
 ### RAM-Verschlüsselung einrichten

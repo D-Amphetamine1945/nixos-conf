@@ -3,7 +3,6 @@
 # `rebuild`. Was zu jedem Schalter gehört: modules/features.nix
 {
   my.gaming.enable = true; # Gaming
-  my.notion.enable = true; # Notion
   my.vms.enable = true; # VMs
   my.dev.enable = true; # Entwicklung
   my.docker.enable = true; # Docker

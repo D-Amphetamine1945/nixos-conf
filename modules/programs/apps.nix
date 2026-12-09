@@ -1,4 +1,4 @@
-# Anwendungen (systemweit). Terminal, Editor, Browser-Konfig usw. liegen in ../home.
+# Anwendungen (systemweit). Terminal, Editor, Browser-Konfig usw. liegen in ../../home.
 # Optionale Programme haben einen Schalter my.<name>.enable (modules/features.nix).
 {
   config,
@@ -14,16 +14,22 @@ let
   # würden sonst den unverschlüsselten "basic"-Speicher nutzen.
   keyringFlag = "--password-store=gnome-libsecret";
 
-  signal = pkgs.symlinkJoin {
-    name = "signal-desktop-keyring";
-    paths = [ pkgs.signal-desktop ];
-    nativeBuildInputs = [ pkgs.makeWrapper ];
-    postBuild = ''
-      wrapProgram $out/bin/signal-desktop --add-flags "${keyringFlag}"
-    '';
-  };
+  # Hängt den Schalter über einen Wrapper an. Bewusst nicht per
+  # .override { commandLineArgs = …; }: Das ändert das Paket selbst, es liegt dann nicht
+  # mehr im Binary-Cache und wird lokal aus dem Quellcode gebaut.
+  withKeyring =
+    pkg: bin:
+    pkgs.symlinkJoin {
+      name = "${bin}-keyring";
+      paths = [ pkg ];
+      nativeBuildInputs = [ pkgs.makeWrapper ];
+      postBuild = ''
+        wrapProgram $out/bin/${bin} --add-flags "${keyringFlag}"
+      '';
+    };
 
-  element = pkgs.element-desktop.override { commandLineArgs = keyringFlag; };
+  signal = withKeyring pkgs.signal-desktop "signal-desktop";
+  element = withKeyring pkgs.element-desktop "element-desktop";
 in
 {
   environment.systemPackages =
