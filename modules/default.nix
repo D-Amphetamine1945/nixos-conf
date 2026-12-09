@@ -8,6 +8,7 @@
     ./system/desktop.nix
     ./system/gpu.nix
     ./system/yubikey.nix
+    ./system/vm-guest.nix # Gast-Werkzeuge, wenn dieser Rechner eine VM ist
 
     # Booten
     ./boot/loader.nix

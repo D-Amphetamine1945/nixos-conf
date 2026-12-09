@@ -23,5 +23,19 @@ in
     vesktop.enable = feature "Vesktop – Discord mit Vencord (modules/programs/apps.nix)";
     ayugram.enable = feature "AyuGram – Telegram (modules/programs/apps.nix)";
     mullvadBrowser.enable = feature "Mullvad Browser (modules/programs/apps.nix)";
+
+    # Kein Programm-Schalter: die VM-Software, wenn dieser Rechner selbst eine VM ist.
+    # scripts/install.sh erkennt sie und fragt nach. (my.vms oben = VMs auf diesem Rechner.)
+    vmGuest = lib.mkOption {
+      type = lib.types.enum [
+        "none"
+        "vmware"
+        "virtualbox"
+        "qemu"
+        "hyperv"
+      ];
+      default = "none";
+      description = "VM-Software, in der dieser Rechner läuft; \"none\" = echte Hardware (modules/system/vm-guest.nix)";
+    };
   };
 }

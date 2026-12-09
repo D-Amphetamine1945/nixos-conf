@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Installieren und optionale Programme an/aus: fragt pro Programm (Gaming, VMs …),
-# ob es auf diesen Rechner soll, und baut dann das System mit nixos-rebuild.
+# ob es auf diesen Rechner soll, und ob der Rechner selbst eine VM ist (erkennt die
+# VM-Software und schlägt sie vor). Baut dann das System mit nixos-rebuild.
 #
 #   bash scripts/install.sh                   fragen, bauen, umschalten
 #   bash scripts/install.sh -y                nicht fragen, bisherige Auswahl behalten
@@ -37,6 +38,15 @@ features=(
   "mullvadBrowser|Mullvad Browser|Browser gegen Fingerprinting|ca. 0,3 GB"
 )
 
+# Läuft der Rechner selbst in einer VM: Wert von my.vmGuest | Name (modules/system/vm-guest.nix)
+vm_choices=(
+  "none|keine VM (echte Hardware)"
+  "vmware|VMware"
+  "virtualbox|VirtualBox"
+  "qemu|QEMU/KVM (virt-manager, SPICE)"
+  "hyperv|Hyper-V"
+)
+
 die() {
   echo "Fehler: $*" >&2
   exit 1
@@ -68,6 +78,31 @@ current() {
   [ -f "$features_file" ] &&
     v=$(sed -n "s/^[[:space:]]*my\.$1\.enable[[:space:]]*=[[:space:]]*\(true\|false\);.*/\1/p" "$features_file" | head -n 1)
   echo "${v:-true}"
+}
+
+# Bisherige VM-Auswahl aus features.nix (leer, wenn noch keine)
+current_vm() {
+  [ -f "$features_file" ] || return 0
+  sed -n 's/^[[:space:]]*my\.vmGuest[[:space:]]*=[[:space:]]*"\([a-z]*\)";.*/\1/p' "$features_file" | head -n 1
+}
+
+# Erkannte VM-Software als Wert von my.vmGuest
+detected_vm() {
+  case "$(systemd-detect-virt --vm 2>/dev/null || true)" in
+    vmware) echo vmware ;;
+    oracle) echo virtualbox ;;
+    kvm | qemu) echo qemu ;;
+    microsoft) echo hyperv ;;
+    *) echo none ;;
+  esac
+}
+
+vm_name() {
+  local entry
+  for entry in "${vm_choices[@]}"; do
+    [ "${entry%%|*}" = "$1" ] && echo "${entry#*|}" && return
+  done
+  echo "$1"
 }
 
 # ── Argumente ─────────────────────────────────────────────────────────────────────────
@@ -154,6 +189,31 @@ else
   done
 fi
 
+# ── VM ────────────────────────────────────────────────────────────────────────────────
+# Vorschlag: was systemd-detect-virt erkennt, sonst die bisherige Auswahl
+detected=$(detected_vm)
+vm=$detected
+[ "$vm" != none ] || vm=$(current_vm)
+vm=${vm:-none}
+if [ "$ask" = 1 ]; then
+  echo
+  echo "VM: Läuft dieser Rechner in einer virtuellen Maschine? Dann kommen die Gast-Werkzeuge"
+  echo "dazu (Zwischenablage mit dem Host, Auflösung passend zum VM-Fenster)."
+  echo "Erkannt: $(vm_name "$detected")"
+  for i in "${!vm_choices[@]}"; do
+    echo "  $i) ${vm_choices[$i]#*|}"
+  done
+  while true; do
+    read -r -p "  Auswahl [Enter = $(vm_name "$vm")] " reply || die "Keine Eingabe (Abbruch)."
+    [ -z "$reply" ] && break
+    if [[ "$reply" =~ ^[0-9]+$ ]] && [ "$reply" -lt "${#vm_choices[@]}" ]; then
+      vm=${vm_choices[$reply]%%|*}
+      break
+    fi
+    echo "  Bitte eine Zahl von 0 bis $((${#vm_choices[@]} - 1)) eingeben."
+  done
+fi
+
 tmp=$(mktemp)
 trap 'rm -f "$tmp"' EXIT
 {
@@ -165,6 +225,9 @@ trap 'rm -f "$tmp"' EXIT
     IFS='|' read -r id name _ <<<"$f"
     echo "  my.$id.enable = ${choice[$id]}; # $name"
   done
+  echo
+  echo "  # VM-Software, wenn dieser Rechner eine VM ist (\"none\" = echte Hardware)"
+  echo "  my.vmGuest = \"$vm\"; # $(vm_name "$vm")"
   echo "}"
 } >"$tmp"
 
@@ -179,6 +242,7 @@ if [ "${#disabled[@]}" -eq 0 ]; then
 else
   echo "Auswahl: alle optionalen Programme außer $(printf '%s, ' "${disabled[@]}" | sed 's/, $//')"
 fi
+[ "$vm" = none ] || echo "VM: $(vm_name "$vm") – Gast-Werkzeuge werden eingerichtet"
 
 turned_off=0
 if ! cmp -s "$tmp" "$features_file"; then

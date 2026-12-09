@@ -1,4 +1,4 @@
-# Terminal & Shell: Ghostty, zsh, Starship, bat, btop
+# Terminal & Shell: Ghostty (Ersatz: foot), zsh, Starship, bat, btop
 {
   lib,
   palette,
@@ -30,6 +30,33 @@ in
       window-padding-y = 10;
       window-decoration = "none"; # Hyprland übernimmt die Rahmen
       confirm-close-surface = false;
+    };
+  };
+
+  # ── foot: Ersatz-Terminal (Super + Shift + Enter) ───────────────────
+  # Zeichnet auf der CPU und braucht weder GTK noch OpenGL. Läuft deshalb auch, wenn Ghostty
+  # nicht startet (z. B. in einer VM ohne passende 3D-Grafik).
+  programs.foot = {
+    enable = true;
+    settings = {
+      main = {
+        font = "JetBrainsMono Nerd Font:size=12";
+        pad = "10x10";
+      };
+      colors-dark = {
+        background = c.background;
+        foreground = c.foreground;
+        cursor = "${c.background} ${c.cursor}"; # Text unter dem Cursor, Cursor
+        selection-background = c.overlay;
+        selection-foreground = c.foreground;
+      }
+      # regular0–7 und bright0–7 aus den 16 Terminalfarben
+      // builtins.listToAttrs (
+        lib.imap0 (i: hex: {
+          name = if i < 8 then "regular${toString i}" else "bright${toString (i - 8)}";
+          value = hex;
+        }) c.ansi
+      );
     };
   };
 

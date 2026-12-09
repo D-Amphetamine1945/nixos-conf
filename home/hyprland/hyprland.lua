@@ -7,13 +7,15 @@
 
 ---- PROGRAMME ----
 local terminal    = "ghostty"
+local terminal2   = "foot" -- Ersatz, falls Ghostty nicht startet
 local fileManager = "pcmanfm"
 local menu        = "fuzzel"
 local browser     = "brave"
 
 
 ---- MONITORE ----
--- Alle Monitore: bevorzugte Auflösung, automatische Position.
+-- Alle Monitore: bevorzugte Auflösung, automatische Position. Damit werden angesteckte
+-- Bildschirme samt Auflösung von selbst erkannt (in einer VM: passend zum Fenster).
 -- Fest einstellen (Namen: `hyprctl monitors`):
 -- hl.monitor({ output = "DP-1", mode = "2560x1440@165", position = "0x0", scale = 1 })
 hl.monitor({
@@ -22,6 +24,12 @@ hl.monitor({
     position = "auto",
     scale    = "auto",
 })
+
+-- Per Klick gespeicherte Einstellungen (Super + I → Bildschirme, nwg-displays) gelten
+-- vor den Standardwerten oben. Fehlt die Datei, bleibt es bei der Automatik.
+pcall(function()
+    dofile(os.getenv("HOME") .. "/.config/hypr/monitors.lua")
+end)
 
 
 ---- UMGEBUNG ----
@@ -85,6 +93,8 @@ local mod = "SUPER"
 
 -- Programme
 hl.bind(mod .. " + RETURN", hl.dsp.exec_cmd(terminal))
+hl.bind(mod .. " + SHIFT + RETURN", hl.dsp.exec_cmd(terminal2))
+hl.bind(mod .. " + I",      hl.dsp.exec_cmd("einstellungen")) -- Bildschirme, Ton, Netzwerk, VPN
 hl.bind(mod .. " + SPACE",  hl.dsp.exec_cmd(menu))
 hl.bind(mod .. " + E",      hl.dsp.exec_cmd(fileManager))
 hl.bind(mod .. " + B",      hl.dsp.exec_cmd(browser))

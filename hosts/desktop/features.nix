@@ -14,4 +14,7 @@
   my.vesktop.enable = true; # Vesktop
   my.ayugram.enable = true; # AyuGram
   my.mullvadBrowser.enable = true; # Mullvad Browser
+
+  # VM-Software, wenn dieser Rechner eine VM ist ("none" = echte Hardware)
+  my.vmGuest = "none"; # keine VM (echte Hardware)
 }

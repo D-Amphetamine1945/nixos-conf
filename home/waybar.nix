@@ -65,7 +65,7 @@ in
         format-wifi = "${nf "f1eb"}  {essid}";
         format-disconnected = "${nf "f071"}  offline";
         tooltip-format = "{ifname}: {ipaddr}/{cidr}";
-        on-click = "ghostty -e nmtui";
+        on-click = "nm-connection-editor"; # WLAN wählen: Netzwerk-Symbol im Tray
       };
 
       pulseaudio = {

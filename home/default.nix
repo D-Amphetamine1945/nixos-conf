@@ -15,6 +15,7 @@
     ./element.nix
     ./editor.nix
     ./powermenu.nix
+    ./settings.nix
     ./traces.nix
   ];
 

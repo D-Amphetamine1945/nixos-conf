@@ -34,7 +34,7 @@ scripts/install.sh         Installieren: optionale Programme wählen, dann nixos
 scripts/hardware-config.sh Hardware-Config + Verschlüsselung nach der Installation übernehmen
 theme/gogh.nix             Farbpalette – alle Farben kommen von hier
 hosts/desktop/             Rechner-spezifisch (GPU, Hardware, stateVersion)
-  features.nix             Auswahl der optionalen Programme (schreibt scripts/install.sh)
+  features.nix             Auswahl der optionalen Programme und VM-Software (schreibt scripts/install.sh)
 modules/                   System (NixOS), default.nix bindet alles ein
   features.nix             Schalter für optionale Programme (Gaming, VMs …)
   system/                  Grundsystem
@@ -42,6 +42,7 @@ modules/                   System (NixOS), default.nix bindet alles ein
     desktop.nix            Hyprland, Login, Audio, Schlüsselbund, Schriften
     gpu.nix                Treiber für amd / nvidia / intel
     yubikey.nix            YubiKey (pcscd, udev, Tools)
+    vm-guest.nix           Gast-Werkzeuge, wenn der Rechner eine VM ist (Zwischenablage, Auflösung)
   boot/
     loader.nix             systemd-boot
     secureboot.nix         Secure Boot (lanzaboote)
@@ -80,11 +81,13 @@ home/                      Benutzer (Home Manager)
   hyprland/default.nix     hyprlock, hypridle, hyprpaper, Nachtlicht
   editor.nix               GNOME Text Editor + Farbschema, $EDITOR
   powermenu.nix            Power-Menü (Super+Escape)
+  settings.nix             Einstellungen zum Klicken (Super+I), Netzwerk-Symbol im Tray
   dev.nix                  Rust, Node.js/TypeScript, Python, direnv
   desktop-tools.nix        Launcher, Benachrichtigungen, Archive, Bilder, PDF, Standard-Apps
   gpg.nix                  GnuPG + Agent
   traces.nix               Vorschaubilder, "Zuletzt verwendet", KeePassXC-Zustand
-  waybar.nix, theme.nix, terminal.nix, vscode.nix, …
+  terminal.nix             Ghostty, Ersatz-Terminal foot, zsh, Starship, btop
+  waybar.nix, theme.nix, vscode.nix, …
 secrets/                   verschlüsselte Secrets (siehe secrets/README.md)
 ```
 
@@ -118,6 +121,9 @@ secrets/                   verschlüsselte Secrets (siehe secrets/README.md)
    Das Skript
    - erzeugt die Hardware-Config (`scripts/hardware-config.sh`, Details unten),
    - fragt, welche [optionalen Programme](#optionale-programme) du willst (Gaming, VMs …),
+   - fragt, ob der Rechner eine VM ist (erkennt VMware, VirtualBox, QEMU, Hyper-V und schlägt
+     es vor). Dann kommen die Gast-Werkzeuge dazu: Zwischenablage mit dem Host, Auflösung
+     passend zum VM-Fenster (`modules/system/vm-guest.nix`),
    - meldet neue Dateien bei Git an (Flakes sehen nur Dateien, die Git kennt),
    - baut das System und schaltet um (`nixos-rebuild switch`).
 
@@ -189,7 +195,9 @@ Neuer Schalter: in `modules/features.nix` anlegen, im Modul mit `lib.mkIf` nutze
 | Taste | Aktion |
 |---|---|
 | `Super + Enter` | Terminal (Ghostty) |
+| `Super + Shift + Enter` | Ersatz-Terminal (foot), falls Ghostty nicht startet |
 | `Super + Leertaste` | App-Starter (Fuzzel) |
+| `Super + I` | Einstellungen: Bildschirme, Ton, Netzwerk & WLAN, VPN |
 | `Super + E` / `Super + B` | Dateimanager / Brave |
 | `Super + Q` | Fenster schließen |
 | `Super + F` / `Super + V` | Vollbild / Schwebend |
@@ -222,7 +230,8 @@ Diese Einstellungen lassen sich nicht deklarativ setzen:
   Ausgang). Änderungen in der App gelten bis zum Neustart (`modules/vpn/mullvad.nix`).
   WLAN mit Login-Seite: `mullvad lockdown-mode set off`, im Browser anmelden, Mullvad
   verbinden, dann wieder `mullvad lockdown-mode set on`.
-- **Monitore**: Auflösung, Bildrate und Anordnung in `home/hyprland/hyprland.lua` (Namen: `hyprctl monitors`)
+- **Monitore**: werden samt Auflösung automatisch erkannt. Anders einstellen per Klick: `Super + I` → Bildschirme
+  (speichert nach `~/.config/hypr/monitors.lua`), oder fest in `home/hyprland/hyprland.lua` (Namen: `hyprctl monitors`)
 
 Eigene Themes ohne Nix-Anbindung: Vesktop, AyuGram, Steam, Signal.
 
